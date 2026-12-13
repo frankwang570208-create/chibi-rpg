@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>赤壁之戰 RPG：諸葛亮五幕闖關</title>
+<meta name="claude:search" content="三國赤壁之戰的點選式角色扮演遊戲，共五幕：舌戰柴桑、周瑜之盟（草船借箭）、苦肉計與連環計、借東風火燒赤壁、華容道。玩家扮演諸葛亮，點選策略後人物會走到號碼牌前，選擇改變孫權信任與東吳士氣，每幕依得分走向不同結局，選錯會遊戲結束。寫實比例人物肖像、分層立體的赤壁場景與歷史小知識，適合平板，類似實境闖關或視覺小說。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef8ff;--ink:#1f2633;--soft:#5a6478;--red:#d7322b;--red2:#ff6b4a;--gold:#f4b400;--sea:#2f8fd8;--sea2:#7cc6f2;--card:#fff;--line:#d9e6f2;--trust:#ff8a3d;--morale:#2fae7a;--bad:#e0453a}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:17px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Noto Serif TC","Noto Sans TC",serif;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #1e6fd9;outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.screen{display:none;animation:fade .45s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:12px 30px;border-radius:18px;font-weight:900;font-size:21px;background:var(--red2);color:#fff;box-shadow:0 6px 0 #c8452c;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c8452c}
+.btn.alt{background:#ffe27a;color:#6a4a00;box-shadow:0 6px 0 #d9ad1f}
+.btn.alt:active{box-shadow:0 2px 0 #d9ad1f}
+.btn.blue{background:var(--sea);box-shadow:0 6px 0 #1d68a8}
+.btn.blue:active{box-shadow:0 2px 0 #1d68a8}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:20px}
+/* 封面 */
+.hero{border-radius:26px;overflow:hidden;background:#ffd9a8;box-shadow:0 10px 30px #2f8fd833}
+.hero svg{display:block;width:100%;height:auto}
+.titlebox{text-align:center;padding:22px 16px 26px;background:#fff}
+.titlebox .tag{display:inline-block;background:#ffe27a;color:#7a4b00;font-weight:900;border-radius:99px;padding:4px 16px;font-size:16px}
+.titlebox h1{font-size:clamp(34px,7vw,54px);color:var(--red);margin:10px 0 6px}
+.titlebox p{margin:0 auto;max-width:36em;color:var(--soft)}
+/* 角色卡 */
+.sec-title{font-size:clamp(28px,5vw,38px);color:var(--red);text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:var(--soft);margin:0 0 16px}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.cast .cast-card{flex-direction:column;align-items:stretch;gap:8px;padding:10px 10px 12px;cursor:pointer;opacity:0;animation:castIn .7s ease-out forwards;animation-delay:calc(var(--i)*.12s)}
+.cast-card .fig{position:relative;height:250px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 92%,color-mix(in srgb,var(--c) 30%,#fff) 0 22%,transparent 23%),linear-gradient(180deg,#fdf6e3,color-mix(in srgb,var(--c) 18%,#fff))}
+.cast-card .fig.full img{position:absolute;left:50%;bottom:6%;height:90%;width:auto;translate:-50% 0;transform-origin:50% 100%;filter:drop-shadow(0 8px 8px #0004);animation:castIdle 3.2s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.4s)}
+.cast-card .fig.photo>*{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 18%;animation:castIdle 3.2s ease-in-out infinite alternate;transform-origin:50% 100%}
+.cast-card .cap b{font-size:21px;display:block}
+.cast-card .cap small{display:block;color:var(--soft);font-size:15px;line-height:1.45}
+.cast-card.greet .fig img,.cast-card.greet .fig.photo>*{animation:castHop .6s ease-out}
+.cast-card:hover .fig.full img{animation-duration:1.6s}
+@keyframes castIn{0%{opacity:0;translate:0 24px}100%{opacity:1;translate:0 0}}
+@keyframes castIdle{0%{transform:rotate(-1.2deg) scaleY(1)}100%{transform:rotate(1.2deg) scaleY(1.015)}}
+@keyframes castHop{0%{transform:translateY(0)}35%{transform:translateY(-16px) rotate(-3deg)}60%{transform:translateY(0) scaleY(.96)}80%{transform:translateY(-4px)}100%{transform:none}}
+.role{background:var(--card);border-radius:20px;padding:14px;display:flex;gap:12px;align-items:center;border:3px solid transparent;box-shadow:0 4px 14px #1f263314}
+.role.me{border-color:var(--gold);background:#fff8dc}
+.role svg{width:84px;height:84px;flex:none}
+.role b{font-size:21px;display:block}
+.role small{display:block;color:var(--soft);font-size:15px;line-height:1.45}
+.me-tag{display:inline-block;background:var(--red);color:#fff;border-radius:8px;font-size:13px;padding:0 8px;margin-left:6px;vertical-align:middle}
+.how{background:#fff;border-radius:20px;padding:16px 18px;margin-top:16px;box-shadow:0 4px 14px #1f263314}
+.how h3{font-size:22px;color:var(--sea);margin-bottom:6px}
+.how ul{margin:0;padding-left:1.3em}
+/* 數值列 */
+.hud{position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-radius:0 0 20px 20px;padding:10px 14px;box-shadow:0 4px 14px #1f263318;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.stat .lab{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+.stat .lab span:last-child{font-variant-numeric:tabular-nums}
+.bar{position:relative;height:20px;border-radius:99px;background:#e9eef5;overflow:hidden;margin-top:4px}
+.bar .mid{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#9aa7ba;transform:translateX(-50%);z-index:2}
+.bar .fill{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:99px;transition:left .9s cubic-bezier(.3,1.4,.5,1),width .9s cubic-bezier(.3,1.4,.5,1)}
+.st-trust .fill{background:var(--trust)}.st-morale .fill{background:var(--morale)}
+.fill.neg{background:var(--bad)!important}
+.total{text-align:center;background:#fff3c4;border-radius:16px;padding:6px 14px;font-weight:900;line-height:1.2}
+.total small{display:block;font-size:13px;color:#7a5a00}
+.total b{font-size:30px;font-variant-numeric:tabular-nums}
+.bump{animation:bump .6s}
+@keyframes bump{40%{transform:scale(1.25)}}
+/* 場景 */
+.step{display:flex;justify-content:center;gap:8px;margin:14px 0 8px}
+.step i{width:44px;height:10px;border-radius:99px;background:#cfdceb}
+.step i.done{background:var(--morale)}.step i.now{background:var(--red2)}
+.stage{position:relative;border-radius:24px;overflow:hidden;box-shadow:0 8px 24px #2f8fd82a}
+.stage>svg{display:block;width:100%;height:auto}
+.speaker{position:absolute;bottom:0;width:34%;max-width:230px;transition:transform .4s}
+.speaker.l{left:3%}.speaker.r{right:3%}
+.stage .speaker.r{width:25%;bottom:10%;right:2%}
+.walker{position:absolute;bottom:2%;left:1%;width:17%;max-width:150px;transition:left 1s ease-in-out;z-index:3;pointer-events:none}
+.walker svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 6px #0003)}
+.walker.walk svg{animation:bob .25s infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-8%) rotate(3deg)}}
+.post{position:absolute;bottom:6%;width:10%;max-width:84px;background:none;padding:0;z-index:2}
+.post svg{width:100%;height:auto;display:block}
+.post.pick svg{animation:pop .5s}
+.speaker svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 6px #0003)}
+.say{position:relative;background:#fff;border-radius:22px;padding:16px 20px;margin-top:-6px;box-shadow:0 4px 14px #1f263318}
+.say .who{display:inline-block;color:#fff;font-weight:900;border-radius:12px;padding:2px 14px;font-size:18px;margin-bottom:6px}
+.say p{margin:0;font-size:19px}
+.q{font-weight:900;font-size:21px;margin:18px 4px 10px;color:var(--red)}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;width:100%;min-height:72px;padding:14px 18px;border-radius:20px;background:#fff8d8;border:3px solid #ffd76a;font-size:19px;line-height:1.5;font-weight:700;box-shadow:0 5px 0 #f0c64d;transition:transform .1s}
+.opt:active{transform:translateY(3px);box-shadow:0 2px 0 #f0c64d}
+.opt .n{flex:none;width:42px;height:42px;border-radius:50%;background:var(--red2);color:#fff;display:grid;place-items:center;font-weight:900;font-size:21px}
+.opt[disabled]{opacity:.45;box-shadow:none}
+.opt.pick{opacity:1;background:#ffe6d6;border-color:var(--red2)}
+.result{margin-top:16px;background:#fff;border-radius:22px;padding:18px 20px;border:3px solid var(--sea2);box-shadow:0 4px 14px #1f263318;animation:fade .4s}
+.result p{margin:0 0 10px;font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
+.chip{border-radius:99px;padding:6px 16px;font-weight:900;font-size:19px;animation:pop .5s}
+.chip.up{background:#dff5ea;color:#167a4f}.chip.dn{background:#ffe1de;color:#b42318}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:none;opacity:1}}
+.note{font-size:16px;color:var(--soft);margin:6px 0 0}
+.result .row{justify-content:flex-end;margin-top:12px}
+/* 結局 */
+.endcard{border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 10px 30px #2f8fd833}
+.endcard svg{display:block;width:100%;height:auto}
+.endbody{padding:18px 20px 22px;text-align:center}
+.badge{display:inline-block;border-radius:99px;padding:4px 18px;font-weight:900;color:#fff;font-size:17px}
+.endbody h2{font-size:clamp(30px,6vw,44px);margin:10px 0}
+.quote{font-family:"Noto Serif TC",serif;font-size:clamp(20px,3.6vw,26px);font-weight:900;color:var(--red);margin:6px 0 10px}
+.endbody p{margin:0 auto 8px;max-width:34em}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.scores div{background:#f2f8ff;border-radius:16px;padding:8px}
+.scores b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.scores small{color:var(--soft);font-size:14px}
+.flags{text-align:left;background:#fff8dc;border-radius:18px;padding:12px 16px;margin-top:10px}
+.flags h3{font-size:19px;color:#8a5a00;margin-bottom:4px}
+.flags ul{margin:0;padding-left:1.3em}
+.review{text-align:left;margin-top:12px;background:#f2f8ff;border-radius:18px;padding:12px 16px}
+.review h3{font-size:19px;color:var(--sea);margin-bottom:4px}
+.review ol{margin:0;padding-left:1.4em}
+.review li{margin:4px 0}
+.review em{font-style:normal;font-weight:700;color:var(--soft);font-size:15px;white-space:nowrap}
+.foot{text-align:center;color:var(--soft);font-size:14px;margin:22px 0 8px}
+@media(max-width:620px){
+ body{font-size:16px}
+ .hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px 10px}
+ .total{grid-column:1/-1;display:flex;justify-content:center;align-items:baseline;gap:10px;padding:4px}
+ .total small{display:inline}
+ .total b{font-size:22px}
+ .speaker{width:40%}
+ .opt{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.actbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.actbar b{font-family:"Noto Serif TC",serif;font-size:clamp(22px,4vw,30px);color:var(--red)}
+.actbar span{background:#ffe27a;color:#7a4b00;font-weight:900;border-radius:99px;padding:2px 12px;font-size:15px}
+.tip{background:#eaf6ff;border-radius:16px;padding:10px 14px;margin-top:12px;font-size:16px;color:#24527a;text-align:left}
+.tip b{color:var(--sea)}
+.over{background:#3b3f55;color:#fff;border-radius:14px;padding:4px 16px;font-weight:900;font-size:20px;display:inline-block;margin-bottom:6px}
+.fin{background:linear-gradient(90deg,#ff6b4a,#f4b400);color:#fff;border-radius:14px;padding:4px 18px;font-weight:900;font-size:22px;display:inline-block;margin-bottom:6px}
+.map{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 0}
+.map span{border-radius:99px;padding:4px 12px;font-size:15px;font-weight:700;background:#e9eef5;color:var(--soft)}
+.map span.done{background:#dff5ea;color:#167a4f}.map span.now{background:#ffe1d6;color:#c2410c}
+.stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:22px;background:#cfe6f5;box-shadow:0 14px 34px #1d3a5a40;isolation:isolate;--px:0;--py:0}
+.layer{position:absolute;inset:-3%;transform:translate3d(calc(var(--px)*var(--d)*-1px),calc(var(--py)*var(--d)*-.5px),0)}
+.layer>svg,.layer>img{width:100%;height:100%;display:block;object-fit:cover}
+.clouds{animation:cl 50s linear infinite alternate}@keyframes cl{to{transform:translateX(140px)}}
+.bob{animation:bob2 4s ease-in-out infinite alternate}@keyframes bob2{to{transform:translateY(8px)}}
+.flame{animation:fl .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{to{transform:scaleY(1.15)}}
+.stage .speaker{position:absolute;right:3%;left:auto;bottom:5%;height:86%;width:auto;max-width:none;aspect-ratio:3/4;perspective:900px;z-index:4}
+.speaker .card{position:relative;width:100%;height:100%;border-radius:16px;overflow:hidden;transform:rotateY(-9deg);box-shadow:0 22px 40px #0007,0 0 0 3px #ffffffaa}
+.speaker .card>svg,.speaker .card>img{width:100%;height:100%;object-fit:cover;display:block}
+.plate{position:absolute;left:8px;bottom:8px;color:#fff;font-weight:900;border-radius:10px;padding:2px 12px;font-size:clamp(13px,1.9vw,19px);box-shadow:0 3px 8px #0004}
+.stage .walker{position:absolute;bottom:4%;left:2%;height:66%;width:auto;max-width:none;aspect-ratio:120/340;transition:left 1s ease-in-out;z-index:3;filter:drop-shadow(0 10px 6px #0005)}
+.walker svg{height:100%;width:100%;display:block}
+.walker.walk svg{animation:none}.walker.walk .body{animation:walk .26s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes walk{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg) translateY(-6px)}}
+.stage .post{position:absolute;bottom:5%;height:42%;width:auto;max-width:none;aspect-ratio:80/150;background:none;padding:0;z-index:2;filter:drop-shadow(0 6px 4px #0004)}
+.post svg{height:100%;width:100%;display:block}
+.hero .stage{border-radius:0;box-shadow:none}
+.role .pic{width:88px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 4px 10px #0003}
+.role .pic svg,.role .pic img{width:100%;height:100%;display:block;object-fit:cover}
+@media(max-width:620px){.stage .speaker{height:80%}.plate{font-size:12px;padding:1px 8px}}
+@media(prefers-reduced-motion:reduce){.clouds,.bob,.flame{animation:none!important}}
+.plist{display:grid;gap:14px}
+.pc{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 4px 14px #1f263314}
+.pc h3{font-size:21px;color:var(--red);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pc h3 small{font-family:"Noto Sans TC",sans-serif;font-size:14px;color:var(--soft);font-weight:700;background:#f2f8ff;border-radius:8px;padding:0 8px}
+.pc textarea{width:100%;min-height:110px;border:2px solid var(--line);border-radius:12px;padding:10px;font:15px/1.6 inherit;margin-top:8px;resize:vertical;background:#fbfdff;color:var(--ink)}
+.pc .row{justify-content:flex-start;margin-top:8px}.pc .btn{min-height:48px;font-size:17px;padding:8px 18px}
+.say{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.say .face{flex:none;width:clamp(74px,12vw,108px);aspect-ratio:3/4;border-radius:14px;overflow:hidden;box-shadow:0 5px 12px #0003}
+.say .face>svg,.say .face>img{width:100%;height:100%;display:block;object-fit:cover}
+.speaker .card>img,.role .pic img,.say .face>img{object-position:50% 18%}
+.stage .walker.stroll{left:8%;top:auto;bottom:5%;height:46%;width:auto;aspect-ratio:3/4;transform:none;transition:none;z-index:6;filter:drop-shadow(0 14px 10px #0006);animation:stroll 22s ease-in-out infinite alternate}
+@keyframes stroll{0%{left:6%}100%{left:74%}}
+.standee{position:relative;width:100%;height:100%;animation:sway 1.6s ease-in-out infinite alternate;transform-origin:50% 100%}
+.standee img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block;border-radius:50% 50% 14px 14px/34% 34% 14px 14px;border:4px solid #fff;box-shadow:0 0 0 3px #e0b14a}
+.standee .nm{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#f4f6f8;color:#2b3a4a;font-weight:900;border-radius:10px;padding:1px 12px;font-size:clamp(12px,1.7vw,17px);border:2px solid #e0b14a;white-space:nowrap}
+.walker.stroll::after{content:"";position:absolute;left:10%;right:10%;bottom:-5%;height:8%;border-radius:50%;background:radial-gradient(closest-side,#0006,transparent);z-index:-1}
+@keyframes sway{0%{transform:translateY(0) rotate(-1.2deg)}100%{transform:translateY(-3%) rotate(1.2deg)}}
+@media(prefers-reduced-motion:reduce){.stage .walker.stroll,.standee{animation:none}}
+.opt .n{background:var(--c,var(--red2))}
+.stage .actor{position:absolute;bottom:3%;height:84%;width:auto;z-index:6;pointer-events:none;animation:enter .9s ease-out both}
+.stage .actor.l{left:14%}.stage .actor.r{right:14%;animation-name:enterR}
+.stage .actor.solo{left:50%;transform:translateX(-50%);animation:none}
+.actor img{height:100%;width:auto;display:block;filter:drop-shadow(0 12px 10px #0005);transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite alternate}
+.actor.r img{transform:scaleX(-1)}
+.actor::after{content:"";position:absolute;left:-8%;right:-8%;bottom:-2.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,#000a,transparent);z-index:-1}
+.actor .nm{position:absolute;left:50%;top:-1%;transform:translate(-50%,-100%);background:#fffaf0ee;color:#3a2416;font-weight:900;border-radius:10px;padding:1px 10px;font-size:clamp(11px,1.6vw,16px);border:2px solid var(--c,#e0b14a);white-space:nowrap}
+@keyframes breathe{0%{scale:1 1}100%{scale:1 1.012}}
+@keyframes enter{0%{opacity:0;translate:-30% 0}100%{opacity:1;translate:0 0}}
+@keyframes enterR{0%{opacity:0;translate:30% 0}100%{opacity:1;translate:0 0}}
+.t-dusk .actor img{filter:sepia(.18) saturate(1.08) brightness(.97) drop-shadow(0 12px 10px #0005)}
+.t-night .actor img{filter:brightness(.78) saturate(.8) hue-rotate(-8deg) drop-shadow(0 12px 10px #0006)}
+.t-fire .actor img{filter:sepia(.3) saturate(1.25) brightness(.95) drop-shadow(-6px 10px 10px #4a1a0088)}
+.t-fog .actor img{filter:contrast(.85) brightness(1.04) saturate(.85) drop-shadow(0 10px 10px #0003)}
+.t-fog .actor::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-3%;height:30%;background:linear-gradient(transparent,#eef2f4cc);z-index:2}
+.stage .speaker.card-r{right:6%;height:70%;bottom:8%}
+.stage .walker.stroll.stand{animation:none;left:12%}
+@media(prefers-reduced-motion:reduce){.stage .actor,.actor img{animation:none}}
+.stage .actor.stroll{left:6%;animation:walkLR 26s ease-in-out infinite}
+.actor.stroll img{animation:breathe 1.1s ease-in-out infinite alternate,turn 26s linear infinite}
+@keyframes walkLR{0%{left:6%}46%{left:68%}50%{left:68%}96%{left:6%}100%{left:6%}}
+@keyframes turn{0%,48%{transform:scaleX(1)}48.1%,98%{transform:scaleX(-1)}98.1%,100%{transform:scaleX(1)}}
+.pc .done{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:700;color:#1d7a3a}.pc .done img{width:64px;height:48px;object-fit:cover;border-radius:6px;border:2px solid #1d7a3a}.pc .todo{margin:6px 0;font-weight:700;color:#b25b00}
+.say .txt{min-width:0}
+.say button.who.tts{border:0;cursor:pointer;font:inherit;font-weight:900;font-size:18px;box-shadow:0 3px 0 #0002}
+.say button.who.tts:active{transform:translateY(2px);box-shadow:none}
+.say button.who.tts.on{background:#e0573a!important;animation:ttsPulse 1s ease-in-out infinite}
+@keyframes ttsPulse{50%{filter:brightness(1.25)}}
+.stage .ground{position:absolute;inset:0;z-index:5;touch-action:none}
+.gdot{position:absolute;width:calc(var(--s)*6%);aspect-ratio:3/1;border-radius:50%;background:#fff5;box-shadow:inset 0 0 0 2px #ffffff88;transform:translate(-50%,-50%);pointer-events:none}
+.ring{position:absolute;width:calc(var(--s)*15%);aspect-ratio:3/1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,var(--c) 0,var(--c) 45%,transparent 100%);opacity:.55;pointer-events:none;animation:ring 1.4s ease-in-out infinite alternate}
+@keyframes ring{to{opacity:.95;transform:translate(-50%,-50%) scale(1.12)}}
+.spot{position:absolute;transform:translate(-50%,-100%);background:none;padding:0;border:0;display:flex;flex-direction:column;align-items:center;font-size:calc(var(--s)*clamp(11px,2.1vw,21px));filter:drop-shadow(0 6px 5px #0005)}
+.spot .flag{background:linear-gradient(180deg,#fffaf0,#f3e3bf);border:.22em solid var(--c);border-radius:.6em;padding:.25em .7em .3em;line-height:1.15;text-align:center;color:#3a2416;font-weight:900;white-space:nowrap}
+.spot .flag b{display:block;font-family:"Noto Serif TC",serif;font-size:1.7em;color:var(--c)}
+.spot .pole{width:.35em;height:2.2em;background:linear-gradient(90deg,#6e4520,#b07a42,#6e4520)}
+.spot.on .flag{background:#fff3c4;transform:scale(1.12)}
+.stage .walker{position:absolute;bottom:auto;left:50%;top:94%;height:40%;width:auto;max-width:none;aspect-ratio:120/340;transform:translate(-50%,-100%);transition:left .28s linear,top .28s linear,height .28s linear;z-index:20;filter:drop-shadow(0 8px 6px #0005);pointer-events:none}
+.walker.flip svg{transform:scaleX(-1)}
+.walker.bump{animation:bump .25s}@keyframes bump{50%{margin-left:-1.2%}}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.opt .dir{flex:none;min-width:58px;height:42px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:900;font-size:19px;padding:0 6px}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px}
+.dpad button{border-radius:16px;background:var(--sea);color:#fff;font-weight:900;font-size:26px;line-height:1;box-shadow:0 5px 0 #1d68a8;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dpad button small{font-size:14px;margin-top:2px}
+.dpad button:active{transform:translateY(3px);box-shadow:0 2px 0 #1d68a8}
+.dpad button[disabled]{opacity:.4}
+.dpad .up{grid-area:1/2}.dpad .lf{grid-area:2/1}.dpad .rt{grid-area:2/3}.dpad .dn{grid-area:3/2}
+.dpad .mid{grid-area:2/2;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:"Noto Serif TC",serif;font-weight:900;color:var(--red);box-shadow:inset 0 0 0 3px var(--line)}
+.hint{font-size:16px;color:var(--soft);margin:2px 4px 10px}
+.confirm{border-color:var(--gold)}
+@media(max-width:700px){.ctrl{grid-template-columns:1fr}.dpad{margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="s-title" class="screen on">
+  <div class="hero">
+    <div class="stage" id="heroArt" role="img" aria-label="長江、赤壁與兩軍船隊"></div>
+    <div class="titlebox">
+      <span class="tag">歷史角色扮演・五幕闖關</span>
+      <h1>赤壁之戰</h1>
+      <p>建安十三年秋，曹操大軍南下。你是諸葛亮，要說服東吳聯合抗曹，一路闖過五道難關。每一個選擇，都會改變歷史的走向；走錯了，遊戲就結束。</p>
+      <div class="map" id="titleMap"></div>
+      <div class="row"><button class="btn" id="bStart">開始遊戲</button><button class="btn alt" id="bPrompts">老師工具：生圖提示詞</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-cast" class="screen">
+  <h2 class="sec-title">登場人物</h2>
+  <p class="sub">先認識大家，金色那張是你扮演的角色。點人物會跟你打招呼。</p>
+  <div class="cast" id="castList"></div>
+  <div class="how">
+    <h3>怎麼玩</h3>
+    <ul>
+      <li>孔明會在場景上慢慢走來走去。每一場有三個對策，直接點你要用的對策就好（電腦也可以按鍵盤 1、2、3）。選了不能反悔。</li>
+      <li>你的選擇會改變兩條數值：<b style="color:var(--trust)">孫權信任</b>和<b style="color:var(--morale)">東吳士氣</b>。</li>
+      <li>每一幕結束時，看你在這一幕得了幾分，決定走向哪一種結局。分數太低，遊戲就結束。</li>
+      <li>遊戲結束時，可以從那一幕重來，不用從頭玩。</li>
+    </ul>
+  </div>
+  <div class="row"><button class="btn" id="bEnter">進入第一幕</button></div>
+</section>
+
+<section id="s-play" class="screen">
+  <div class="hud" id="hud">
+    <div class="stat st-trust"><div class="lab"><span>孫權信任</span><span id="vTrust">0</span></div><div class="bar"><i class="mid"></i><i class="fill" id="fTrust"></i></div></div>
+    <div class="stat st-morale"><div class="lab"><span>東吳士氣</span><span id="vMorale">0</span></div><div class="bar"><i class="mid"></i><i class="fill" id="fMorale"></i></div></div>
+    <div class="total"><small>總分</small><b id="vTotal">0</b></div>
+  </div>
+  <div class="actbar" id="actBar"></div>
+  <div class="step" id="stepDots"></div>
+  <div class="stage" id="stage"></div>
+  <div class="say" id="say"></div>
+  <div id="choiceArea"></div>
+</section>
+
+<section id="s-end" class="screen">
+  <div class="endcard">
+    <div id="endArt"></div>
+    <div class="endbody" id="endBody"></div>
+  </div>
+</section>
+
+<section id="s-prompts" class="screen">
+  <h2 class="sec-title">人物與場景生圖提示詞</h2>
+  <p class="sub">在 Gemini 或 ChatGPT 先上傳一張電影風格參考圖，再貼上提示詞。生好的圖片傳給 Claude，照檔名放進網頁，就會取代目前的畫面。</p>
+  <div id="promptList" class="plist"></div>
+  <div class="row"><button class="btn" id="bPBack">回到封面</button></div>
+</section>
+<p class="foot">赤壁之戰 RPG・依《三國志》與《三國演義》情節改編的教學遊戲</p>
+</div>
+
+<script>
+{
+/* ========== 圖片插槽：使用者生好圖後，把檔名填進來即可替換 ==========
+   人物：assets/p-角色代號.jpg（3:4 直式半身）
+   場景：assets/bg-場景代號.jpg（16:9 橫式）           */
+const IMGS={p:{zhuge:'assets/p-zhuge.jpg',sunquan:'assets/p-sunquan.jpg',zhouyu:'assets/p-zhouyu.jpg',lusu:'assets/p-lusu.jpg',zhangzhao:'assets/p-zhangzhao.jpg',huanggai:'assets/p-huanggai.jpg',pangtong:'assets/p-pangtong.jpg',guanyu:'assets/p-guanyu.jpg',caocao:'assets/p-caocao.jpg'},f:{caocao:'assets/f-caocao.webp',zhuge:'assets/f-zhuge.webp',guanyu:'assets/f-guanyu.webp',huanggai:'assets/f-huanggai.webp',lusu:'assets/f-lusu.webp',pangtong:'assets/f-pangtong.webp',zhangzhao:'assets/f-zhangzhao.webp',sunquan:'assets/f-sunquan.webp',zhouyu:'assets/f-zhouyu.webp'},bg:{hero:'assets/bg-hero.jpg',hall:'assets/bg-hall.jpg',camp:'assets/bg-camp.jpg',fog:'assets/bg-fog.jpg',fire:'assets/bg-fire.jpg',altar:'assets/bg-altar.jpg',road:'assets/bg-road.jpg'}};
+
+/* ========== 角色 ========== */
+const PEOPLE={
+  zhuge:{name:'諸葛亮',role:'劉備軍師，27 歲，任務是說服東吳出兵',me:1,tag:'#2f6fa8',skin:'#e8b996',hair:'#1c1712',hat:'lunjin',hatC:'#3d4f63',robe:'#eef1f2',robe2:'#c9d3da',trim:'#3d4f63',beard:'mustache',beardC:'#2a211a',prop:'fan',bgc:'#cfe3f2'},
+  sunquan:{name:'孫權',role:'東吳之主，26 歲，猶豫要戰還是降',tag:'#a8322b',skin:'#e6b390',hair:'#2a1a12',hat:'guan',hatC:'#1d1a18',robe:'#8e2a22',robe2:'#5e1a15',trim:'#d9a64a',beard:'short',beardC:'#7a3b1e',bgc:'#f2d9c2'},
+  zhouyu:{name:'周瑜',role:'東吳大都督，33 歲，主戰派',tag:'#c2571d',skin:'#ecbd98',hair:'#1c1712',hat:'helmet',hatC:'#6b5a3e',robe:'#b04a1e',robe2:'#7a3010',trim:'#e0b45a',armor:1,beard:'mustache',beardC:'#241b14',bgc:'#f5dcc0'},
+  lusu:{name:'魯肅',role:'東吳謀士，36 歲，牽線促成聯盟',tag:'#2d7a55',skin:'#e2ae88',hair:'#1f1812',hat:'ze',hatC:'#24382d',robe:'#3d7a5a',robe2:'#264f3a',trim:'#d8c9a0',beard:'short',beardC:'#2a211a',bgc:'#d8ecdf'},
+  zhangzhao:{name:'張昭',role:'東吳老臣，52 歲，主降派',tag:'#6a4f9a',skin:'#e0ad8a',hair:'#d8d4ce',hat:'topknot',hatC:'#cfcac2',robe:'#4b4560',robe2:'#2f2b3d',trim:'#b8aed0',beard:'long',beardC:'#ecebe7',old:1,bgc:'#e3dcef'},
+  huanggai:{name:'黃蓋',role:'東吳老將，苦肉計與火攻的主角',tag:'#8a5a14',skin:'#d9a27a',hair:'#8d8881',hat:'helmet',hatC:'#4f4434',robe:'#8a5a1e',robe2:'#5a3a10',trim:'#d9b26a',armor:1,beard:'long',beardC:'#a9a6a0',old:1,bgc:'#f0e0c4'},
+  pangtong:{name:'龐統',role:'和諸葛亮齊名的謀士，29 歲',tag:'#6b5236',skin:'#d9a682',hair:'#1f1812',hat:'ze',hatC:'#3e3226',robe:'#7d6548',robe2:'#54422e',trim:'#d6c4a0',beard:'short',beardC:'#2a211a',bgc:'#ece0cf'},
+  guanyu:{name:'關羽',role:'劉備的大將，守華容道',tag:'#2d6e48',skin:'#b8573f',hair:'#14110f',hat:'ze',hatC:'#1f5a3a',robe:'#2f6e4a',robe2:'#1d4a30',trim:'#d9b26a',armor:1,beard:'longblack',beardC:'#14110f',bgc:'#d6eadc'},
+  caocao:{name:'曹操',role:'北方霸主，53 歲，率大軍南下',tag:'#2f3f8a',skin:'#e0aa86',hair:'#1a1512',hat:'guan',hatC:'#151517',robe:'#2b3566',robe2:'#1a2142',trim:'#d9b04a',beard:'short',beardC:'#3a2e24',old:1,bgc:'#dfe3f2'}
+};
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,t=Math.abs(a);r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
+let UID=0;
+/* 半身寫實肖像（替身，等使用者的照片風格圖片） */
+function portrait(id,mood){
+  if(IMGS.p[id])return `<img src="${IMGS.p[id]}" alt="${PEOPLE[id].name}">`;
+  const p=PEOPLE[id],m=mood||'calm',u='p'+(++UID),sk=p.skin,skD=shade(sk,-.28),skL=shade(sk,.18);
+  const defs=`<defs><radialGradient id="${u}f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${skL}"/><stop offset=".55" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></radialGradient>
+   <linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(p.robe,.12)}"/><stop offset="1" stop-color="${shade(p.robe,-.3)}"/></linearGradient>
+   <radialGradient id="${u}b" cx=".3" cy=".25" r="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".5" stop-color="${p.bgc}"/><stop offset="1" stop-color="${shade(p.bgc,-.25)}"/></radialGradient>
+   <linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(p.hatC,.15)}"/><stop offset="1" stop-color="${shade(p.hatC,-.2)}"/></linearGradient>
+   <linearGradient id="${u}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.beardC}"/><stop offset="1" stop-color="${shade(p.beardC,p.old?-.15:.1)}"/></linearGradient></defs>`;
+  let s=`<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-label="${p.name}">${defs}<rect width="300" height="400" fill="url(#${u}b)"/>`;
+  // 身體與衣領（交領右衽）
+  s+=`<path d="M8 400 C14 318 70 282 150 274 C230 282 286 318 292 400Z" fill="url(#${u}r)"/>`;
+  if(p.armor)s+=`<g opacity=".55">${[300,322,344,366,388].map((y,j)=>Array.from({length:12},(_,i)=>`<path d="M${14+i*24+(j%2)*12} ${y} q12 14 24 0" stroke="${shade(p.robe,-.45)}" stroke-width="3" fill="none"/>`).join('')).join('')}</g><path d="M40 300 C80 282 120 280 150 286 C180 280 220 282 260 300 L262 318 C220 300 180 298 150 304 C120 298 80 300 38 318Z" fill="${p.trim}"/>`;
+  s+=`<path d="M118 276 L150 352 L182 276 Z" fill="${p.robe2}"/><path d="M112 278 L158 400 L184 400 L134 278Z" fill="${p.trim}"/><path d="M188 278 L170 330" stroke="${p.trim}" stroke-width="14" stroke-linecap="round"/><path d="M60 300 C90 330 100 360 96 400" stroke="${shade(p.robe,-.4)}" stroke-width="3" fill="none" opacity=".5"/><path d="M240 300 C210 330 204 360 208 400" stroke="${shade(p.robe,-.4)}" stroke-width="3" fill="none" opacity=".5"/>`;
+  // 脖子
+  s+=`<path d="M128 224 L172 224 L178 282 Q150 296 122 282Z" fill="${skD}"/>`;
+  // 後髮
+  s+=`<path d="M86 160 C80 96 110 58 150 56 C190 58 220 96 214 160 C206 120 190 100 150 98 C110 100 94 120 86 160Z" fill="${p.hair}"/>`;
+  // 臉
+  s+=`<ellipse cx="88" cy="160" rx="10" ry="20" fill="${skD}"/><ellipse cx="212" cy="160" rx="10" ry="20" fill="${sk}"/>`;
+  s+=`<path d="M150 74 C198 74 212 112 210 152 C209 192 194 222 168 236 C158 242 142 242 132 236 C106 222 91 192 90 152 C88 112 102 74 150 74Z" fill="url(#${u}f)"/>`;
+  s+=`<path d="M100 120 C96 160 104 196 124 222" stroke="#fff" stroke-width="4" fill="none" opacity=".22"/><ellipse cx="190" cy="180" rx="18" ry="26" fill="${skD}" opacity=".28"/>`;
+  // 頭髮前緣
+  s+=`<path d="M92 128 C98 92 122 78 150 78 C178 78 202 92 208 128 C196 104 176 96 150 96 C124 96 104 104 92 128Z" fill="${p.hair}"/>`;
+  // 帽冠
+  if(p.hat==='lunjin')s+=`<path d="M84 124 C84 70 116 42 150 42 C184 42 216 70 216 124 C200 98 178 90 150 90 C122 90 100 98 84 124Z" fill="url(#${u}h)"/><path d="M96 112 C120 96 180 96 204 112" stroke="${shade(p.hatC,.3)}" stroke-width="3" fill="none"/><path d="M206 118 C232 150 236 200 226 250" stroke="${p.hatC}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M120 56 L150 40 L180 56" stroke="${shade(p.hatC,.3)}" stroke-width="2" fill="none"/>`;
+  if(p.hat==='guan')s+=`<path d="M98 112 C100 80 124 66 150 66 C176 66 200 80 202 112 C190 98 172 94 150 94 C128 94 110 98 98 112Z" fill="${p.hair}"/><path d="M116 80 L122 30 L184 22 L184 80 Z" fill="url(#${u}h)"/><path d="M110 82 H192 V94 H110Z" fill="${shade(p.hatC,.25)}"/><path d="M122 32 L184 24" stroke="${p.trim}" stroke-width="3"/><rect x="146" y="44" width="10" height="44" fill="${p.trim}" opacity=".8"/><path d="M96 100 L100 150 M204 100 L200 150" stroke="${p.trim}" stroke-width="3"/>`;
+  if(p.hat==='helmet')s+=`<path d="M82 132 C80 70 112 40 150 40 C188 40 220 70 218 132 L206 138 C200 104 180 92 150 92 C120 92 100 104 94 138Z" fill="url(#${u}h)"/><path d="M84 128 L94 138 L94 176 L82 168Z M216 128 L206 138 L206 176 L218 168Z" fill="${shade(p.hatC,-.15)}"/><path d="M150 40 L150 18" stroke="${shade(p.hatC,-.2)}" stroke-width="6"/><path d="M150 18 C140 6 160 0 156 14 C172 4 170 22 150 18Z" fill="#b8322a"/><path d="M96 104 C120 88 180 88 204 104" stroke="${p.trim}" stroke-width="5" fill="none"/>`;
+  if(p.hat==='ze')s+=`<path d="M88 126 C86 80 114 56 150 56 C186 56 214 80 212 126 C198 104 178 96 150 96 C122 96 102 104 88 126Z" fill="url(#${u}h)"/><path d="M128 58 C132 34 168 34 172 58Z" fill="url(#${u}h)"/><path d="M92 116 C118 100 182 100 208 116" stroke="${shade(p.hatC,.3)}" stroke-width="3" fill="none"/>`;
+  if(p.hat==='topknot')s+=`<path d="M92 130 C92 86 116 64 150 64 C184 64 208 86 208 130 C196 104 176 96 150 96 C124 96 104 104 92 130Z" fill="${p.hair}"/><ellipse cx="150" cy="50" rx="22" ry="18" fill="${shade(p.hair,-.1)}"/><path d="M114 48 L188 52" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>${[0,1,2,3].map(i=>`<path d="M${108+i*28} 80 C${118+i*28} 70 ${130+i*28} 72 ${136+i*28} 66" stroke="${shade(p.hair,-.2)}" stroke-width="2" fill="none"/>`).join('')}`;
+  // 眉眼
+  const by=m==='angry'?[136,146]:m==='worry'?[146,136]:[140,140];
+  const bc=p.old?shade(p.hair,-.1):'#1d1611',bw=p.old?5:7;
+  s+=`<path d="M108 ${by[0]} Q122 ${by[0]-6} ${140} ${by[1]}" stroke="${bc}" stroke-width="${bw}" fill="none" stroke-linecap="round"/><path d="M192 ${by[0]} Q178 ${by[0]-6} ${160} ${by[1]}" stroke="${bc}" stroke-width="${bw}" fill="none" stroke-linecap="round"/>`;
+  [[124,1],[176,-1]].forEach(([x])=>{s+=`<path d="M${x-16} 158 C${x-8} 150 ${x+8} 150 ${x+16} 157 C${x+8} 163 ${x-8} 164 ${x-16} 158Z" fill="#f3eee6"/><circle cx="${x+1}" cy="157" r="6.5" fill="#2b1d14"/><circle cx="${x+3}" cy="155" r="1.8" fill="#fff"/><path d="M${x-17} 157 C${x-8} 148 ${x+8} 148 ${x+17} 156" stroke="#2b1d14" stroke-width="3" fill="none"/><path d="M${x-12} 166 C${x-4} 170 ${x+6} 170 ${x+12} 166" stroke="${skD}" stroke-width="2" fill="none" opacity=".7"/>`});
+  // 鼻
+  s+=`<path d="M150 162 C147 180 141 192 145 198 C149 202 155 202 160 199" stroke="${skD}" stroke-width="3" fill="none"/><ellipse cx="142" cy="198" rx="4" ry="2.5" fill="${skD}" opacity=".6"/><ellipse cx="158" cy="198" rx="4" ry="2.5" fill="${skD}" opacity=".6"/>`;
+  // 皺紋
+  if(p.old)s+=`<path d="M118 110 C134 106 166 106 182 110 M122 120 C136 116 164 116 178 120" stroke="${skD}" stroke-width="2" fill="none" opacity=".6"/><path d="M104 160 l-8 4 M104 166 l-8 6 M196 160 l8 4 M196 166 l8 6" stroke="${skD}" stroke-width="2" opacity=".7"/><path d="M134 196 C126 206 124 214 126 222 M166 196 C174 206 176 214 174 222" stroke="${skD}" stroke-width="2.5" fill="none" opacity=".6"/>`;
+  // 嘴
+  const mo={happy:`<path d="M134 214 C142 222 158 222 166 214" stroke="#7a3328" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,angry:`<path d="M134 218 C142 210 158 210 166 218 L160 220 C152 216 148 216 140 220Z" fill="#7a3328"/><path d="M140 216 H160" stroke="#f3eee6" stroke-width="3"/>`,worry:`<path d="M138 218 C146 214 154 214 162 218" stroke="#7a3328" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,calm:`<path d="M136 215 C144 218 156 218 164 215" stroke="#7a3328" stroke-width="3.5" fill="none" stroke-linecap="round"/>`}[m];
+  s+=mo;
+  // 鬍子
+  const bd=p.beardC;
+  if(p.beard==='mustache')s+=`<path d="M132 208 C140 202 148 204 150 207 C152 204 160 202 168 208 C160 208 154 210 150 210 C146 210 140 208 132 208Z" fill="${bd}"/><path d="M146 228 L150 246 L154 228Z" fill="${bd}" opacity=".85"/>`;
+  if(p.beard==='short')s+=`<path d="M128 206 C140 200 150 206 150 206 C150 206 160 200 172 206 C164 210 156 210 150 210 C144 210 136 210 128 206Z" fill="${bd}"/><path d="M118 214 C124 244 140 258 150 258 C160 258 176 244 182 214 C176 230 166 236 150 236 C134 236 124 230 118 214Z" fill="url(#${u}d)"/>`;
+  if(p.beard==='long'||p.beard==='longblack'){const L=p.beard==='longblack'?370:330;s+=`<path d="M126 204 C140 198 150 204 150 204 C150 204 160 198 174 204 C164 210 156 210 150 210 C144 210 136 210 126 204Z" fill="${bd}"/><path d="M112 206 C112 250 130 ${L-40} 150 ${L} C170 ${L-40} 188 250 188 206 C180 228 168 236 150 236 C132 236 120 228 112 206Z" fill="url(#${u}d)"/>${[132,142,150,158,168].map(x=>`<path d="M${x} 236 C${x-2} 270 ${x+2} 300 ${150+(x-150)*.4} ${L-20}" stroke="${shade(bd,p.old?-.2:.25)}" stroke-width="1.6" fill="none" opacity=".7"/>`).join('')}`;}
+  // 道具
+  if(p.prop==='fan')s+=`<g transform="translate(232 330) rotate(-18)"><path d="M0 0 C-40 -40 -46 -110 0 -128 C46 -110 40 -40 0 0Z" fill="#fbfbf8" stroke="#d9dcd6" stroke-width="2"/>${[-28,-14,0,14,28].map(x=>`<path d="M0 -4 L${x} -118" stroke="#d6d2c4" stroke-width="1.5"/>`).join('')}<rect x="-5" y="-6" width="10" height="56" rx="4" fill="#7a5a32"/></g>`;
+  // 柔光與暗角
+  s+=`<rect width="300" height="400" fill="url(#${u}b)" opacity="0"/><path d="M0 0 H300 V400 H0Z" fill="none" stroke="#0000"/>`;
+  return s+'</svg>';
+}
+/* 全身小人（走路的諸葛亮），寫實比例 */
+function figure(){
+  const u='f'+(++UID);
+  return `<svg viewBox="0 0 120 340" aria-label="諸葛亮"><defs><linearGradient id="${u}r" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#dfe5e9"/><stop offset="1" stop-color="#aeb9c2"/></linearGradient><radialGradient id="${u}f" cx=".4" cy=".35"><stop offset="0" stop-color="#f6d2b4"/><stop offset="1" stop-color="#c98f6c"/></radialGradient></defs>
+  <ellipse cx="60" cy="334" rx="40" ry="6" fill="#0003"/>
+  <g class="body"><path d="M36 74 C24 120 20 220 14 324 H106 C100 220 96 120 84 74 C74 68 46 68 36 74Z" fill="url(#${u}r)"/>
+  <path d="M60 72 L52 324 M60 72 L70 160" stroke="#9fb0bd" stroke-width="2" fill="none"/>
+  <path d="M46 72 L60 110 L74 72" fill="#3d4f63"/><rect x="34" y="150" width="52" height="8" rx="3" fill="#3d4f63"/>
+  <path d="M36 80 C20 120 16 170 22 210 C30 214 40 212 44 206 C40 170 42 130 48 100Z" fill="#e8edf0"/>
+  <path d="M84 80 C100 110 104 150 98 180 C92 186 84 186 80 180Z" fill="#e8edf0"/>
+  <g transform="translate(96 176) rotate(-12)"><path d="M0 0 C-18 -18 -20 -52 0 -60 C20 -52 18 -18 0 0Z" fill="#fff" stroke="#cfd3cc" stroke-width="1.5"/><rect x="-2" y="-2" width="4" height="24" fill="#7a5a32"/></g>
+  <rect x="54" y="56" width="12" height="16" fill="#c98f6c"/>
+  <ellipse cx="60" cy="40" rx="17" ry="21" fill="url(#${u}f)"/>
+  <path d="M42 36 C42 14 52 8 60 8 C68 8 78 14 78 36 C72 26 66 24 60 24 C54 24 48 26 42 36Z" fill="#3d4f63"/><path d="M76 34 C86 50 86 66 82 80" stroke="#3d4f63" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M51 41 h6 M63 41 h6" stroke="#2b1d14" stroke-width="2.5" stroke-linecap="round"/><path d="M55 52 C58 50 62 50 65 52" stroke="#3a2a1e" stroke-width="2" fill="none"/>
+  <path d="M28 324 h26 v6 h-26z M66 324 h26 v6 h-26z" fill="#2c2a28"/></g></svg>`;
+}
+function postSVG(n){return `<svg viewBox="0 0 80 150"><defs><linearGradient id="pw${n}" x1="0" x2="1"><stop offset="0" stop-color="#8a5a2a"/><stop offset=".5" stop-color="#b07a42"/><stop offset="1" stop-color="#6e4520"/></linearGradient></defs><ellipse cx="40" cy="146" rx="26" ry="4" fill="#0004"/><rect x="35" y="56" width="10" height="90" fill="url(#pw${n})"/><rect x="6" y="6" width="68" height="62" rx="6" fill="#8e2a22" stroke="#d9b04a" stroke-width="4"/><rect x="14" y="14" width="52" height="46" rx="4" fill="#f3e3bf"/><text x="40" y="51" text-anchor="middle" font-size="36" font-weight="900" fill="#8e2a22" font-family="Noto Serif TC,serif">${n}</text></svg>`}
+
+/* ========== 分層立體場景（遠景、中景、近景會隨手指或傾斜移動） ========== */
+const SKY={day:['#7fb8e6','#cfe6f5','#f7efe0'],dusk:['#7fa3d6','#f3c79a','#fbe6c8'],night:['#4a6aa8','#8fa6d2','#d6dcec'],fog:['#b9cad8','#dfe7ee','#f2f3f1'],fire:['#5a6aa0','#e8946a','#ffd9a0']};
+const V='viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"';
+function skyL(t){const c=SKY[t]||SKY.day,u='s'+(++UID);return `<svg ${V}><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".6" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><radialGradient id="${u}s"><stop offset="0" stop-color="#fffbe8"/><stop offset=".3" stop-color="#fff4d0" stop-opacity=".8"/><stop offset="1" stop-color="#fff4d0" stop-opacity="0"/></radialGradient><filter id="${u}b"><feGaussianBlur stdDeviation="18"/></filter></defs><rect width="1600" height="900" fill="url(#${u})"/><circle cx="${t==='fire'?300:1180}" cy="${t==='dusk'?380:170}" r="230" fill="url(#${u}s)"/><g class="clouds" filter="url(#${u}b)" fill="#fff" opacity="${t==='night'?.35:.75}">${[[200,140,180],[520,90,220],[900,180,160],[1350,110,240],[1500,260,140]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.28}"/>`).join('')}</g></svg>`}
+function mountainsL(t){const u='m'+(++UID),hz=t==='fire'?'#c98a7a':'#9db7cf';return `<svg ${V}><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hz,-.15)}"/><stop offset="1" stop-color="${shade(hz,.45)}"/></linearGradient></defs><path d="M0 470 C120 400 220 380 330 420 C460 340 560 330 700 400 C820 350 960 320 1080 390 C1200 340 1360 350 1460 400 C1520 380 1570 390 1600 400 V560 H0Z" fill="url(#${u})" opacity=".85"/><path d="M0 520 C160 470 300 470 420 500 C560 450 720 470 860 500 C1000 460 1180 470 1320 500 C1440 480 1540 490 1600 500 V600 H0Z" fill="${shade(hz,.2)}" opacity=".8"/></svg>`}
+function cliffL(x,w,label){const u='c'+(++UID);return `<svg ${V}><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d2e1f"/><stop offset=".35" stop-color="#c2553a"/><stop offset=".7" stop-color="#a8432c"/><stop offset="1" stop-color="#6e2618"/></linearGradient><linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f9a5a"/><stop offset="1" stop-color="#4f7a40"/></linearGradient></defs>
+  <path d="M${x} 640 L${x} 330 C${x+w*.1} 300 ${x+w*.2} 280 ${x+w*.32} 300 C${x+w*.45} 270 ${x+w*.6} 280 ${x+w*.72} 320 C${x+w*.85} 330 ${x+w*.95} 380 ${x+w} 640Z" fill="url(#${u})"/>
+  <path d="M${x} 330 C${x+w*.1} 300 ${x+w*.2} 280 ${x+w*.32} 300 C${x+w*.45} 270 ${x+w*.6} 280 ${x+w*.72} 320 C${x+w*.85} 330 ${x+w*.95} 380 ${x+w} 400 L${x+w} 360 C${x+w*.8} 300 ${x+w*.5} 250 ${x+w*.3} 272 C${x+w*.15} 262 ${x} 290 ${x} 300Z" fill="url(#${u}g)"/>
+  ${[.15,.3,.45,.6,.78].map(f=>`<path d="M${x+w*f} ${300+f*40} C${x+w*f+8} 420 ${x+w*f-6} 520 ${x+w*f+4} 640" stroke="#5e1f14" stroke-width="5" fill="none" opacity=".45"/>`).join('')}
+  ${[380,450,520,590].map(y=>`<path d="M${x+10} ${y} C${x+w*.3} ${y-8} ${x+w*.6} ${y+10} ${x+w-10} ${y}" stroke="#e8805e" stroke-width="3" fill="none" opacity=".35"/>`).join('')}
+  ${label?`<text x="${x+w*.45}" y="470" text-anchor="middle" font-size="66" font-weight="900" fill="#f6d9a0" opacity=".85" font-family="Noto Serif TC,serif" writing-mode="tb">赤壁</text>`:''}</svg>`}
+function boat(x,y,s,c,f,o={}){
+  const hull=o.burn?'#4a2c1a':'#6b4426';
+  let g=`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="34" rx="190" ry="14" fill="#0b3a5e" opacity=".25"/>
+   <path d="M-190 0 L190 0 C180 20 160 34 130 36 L-130 36 C-160 34 -180 20 -190 0Z" fill="${hull}"/><path d="M-190 0 L190 0 L184 8 L-184 8Z" fill="${shade(hull,.25)}"/>
+   <rect x="-110" y="-46" width="200" height="46" fill="#8a5a32"/><rect x="-110" y="-46" width="200" height="8" fill="#5a3a1a"/>${[-90,-50,-10,30,70].map(a=>`<rect x="${a}" y="-36" width="22" height="22" fill="#3a2414"/>`).join('')}
+   <rect x="-70" y="-84" width="120" height="38" fill="#9a6a3a"/><path d="M-82 -84 L62 -84 L50 -96 L-70 -96Z" fill="#5a3a1a"/>`;
+  if(o.straw)g+=[-160,-120,-80,-40,0,40,80,120,160].map(a=>`<path d="M${a} 0 C${a-14} -40 ${a-8} -70 ${a} -80 C${a+8} -70 ${a+14} -40 ${a} 0Z" fill="#d9b25a"/><ellipse cx="${a}" cy="-86" rx="10" ry="12" fill="#d9b25a"/>${o.arrows?`<path d="M${a-20} -50 l26 -6 M${a-22} -30 l28 -4" stroke="#3a2414" stroke-width="3"/>`:''}`).join('');
+  else g+=`<rect x="-6" y="-230" width="10" height="150" fill="#4a2c16"/><path d="M4 -220 L96 -200 L92 -96 L4 -100Z" fill="#d9c69a" opacity="${o.burn?.0:1}"/>${[-200,-176,-152,-128,-104].map(y=>`<path d="M4 ${y+10} L${94-(y+200)*-.0} ${y+16}" stroke="#8a7650" stroke-width="3"/>`).join('')}<path d="M-6 -230 L-60 -214 L-6 -198Z" fill="${c}"/><rect x="-54" y="-268" width="40" height="34" fill="${c}"/><text x="-34" y="-243" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="Noto Serif TC,serif">${f}</text>`;
+  if(o.burn)g+=`<g class="flame">${[-150,-80,-10,60,130].map((a,i)=>`<path d="M${a} 0 C${a-50} -60 ${a-10} -140 ${a+10} ${-200-(i%2)*60} C${a+30} -140 ${a+60} -80 ${a+30} 0Z" fill="#ff7a2a" opacity=".9"/><path d="M${a+6} 0 C${a-16} -50 ${a+4} -100 ${a+12} ${-130-(i%2)*30} C${a+22} -90 ${a+36} -50 ${a+22} 0Z" fill="#ffd34d"/>`).join('')}</g>`;
+  return g+'</g>';
+}
+function riverL(t,ships){const u='r'+(++UID),c=t==='fire'?['#c9724a','#7a4a5a']:t==='fog'?['#a9c4d8','#6f97b8']:t==='night'?['#5f86c0','#2f5a8f']:['#8cc6ea','#3d8cc6'];
+  return `<svg ${V}><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect x="0" y="540" width="1600" height="360" fill="url(#${u})"/>${Array.from({length:14},(_,i)=>`<path d="M${(i*137)%1500} ${570+i*22} h${60+i*8}" stroke="#fff" stroke-width="${2+i*.25}" opacity=".35" stroke-linecap="round"/>`).join('')}<g class="bob">${ships||''}</g></svg>`}
+function floorL(kind){
+  const u='fl'+(++UID);const col={wood:['#c98f58','#8a5a32','#a86f3e'],deck:['#b88a5a','#7a5530','#94693e'],stone:['#d8c8a8','#a8957a','#bfae90'],mud:['#a87a4a','#6e4a26','#8a5f34'],shore:['#e0c08a','#b08a56','#c9a26c']}[kind];
+  let lines='';for(let i=0;i<=16;i++){const x=i*100;lines+=`<path d="M${800+(x-800)*.35} 640 L${800+(x-800)*1.8} 900" stroke="${col[1]}" stroke-width="3" opacity=".45"/>`}
+  [660,690,730,790,870].forEach(y=>lines+=`<path d="M0 ${y} H1600" stroke="${col[1]}" stroke-width="${(y-640)/40+1}" opacity=".35"/>`);
+  return `<svg ${V}><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col[2]}"/><stop offset="1" stop-color="${col[0]}"/></linearGradient></defs><path d="M0 640 H1600 V900 H0Z" fill="url(#${u})"/>${lines}<path d="M0 640 H1600" stroke="${col[1]}" stroke-width="6"/></svg>`;
+}
+function hallFrame(){const u='h'+(++UID);return `<svg ${V}><defs><linearGradient id="${u}" x1="0" x2="1"><stop offset="0" stop-color="#6e1a14"/><stop offset=".45" stop-color="#b8322a"/><stop offset="1" stop-color="#5e1510"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2416"/><stop offset="1" stop-color="#5a3a22"/></linearGradient></defs>
+  <path d="M0 0 H1600 V70 L1500 110 H100 L0 70Z" fill="url(#${u}b)"/>${Array.from({length:15},(_,i)=>`<g transform="translate(${110+i*100} 110)"><rect x="-30" y="0" width="60" height="14" fill="#7a4a22"/><rect x="-14" y="14" width="28" height="16" fill="#8a5a2a"/><rect x="-6" y="0" width="12" height="30" fill="#2f6e5a" opacity=".6"/></g>`).join('')}
+  <rect x="0" y="140" width="1600" height="16" fill="#2f6e5a" opacity=".7"/>
+  <rect x="40" y="70" width="110" height="830" fill="url(#${u})"/><rect x="1450" y="70" width="110" height="830" fill="url(#${u})"/><rect x="30" y="610" width="130" height="40" fill="#3a2416"/><rect x="1440" y="610" width="130" height="40" fill="#3a2416"/>
+  <rect x="660" y="170" width="280" height="76" rx="6" fill="#2a1a10" stroke="#d9b04a" stroke-width="6"/><text x="800" y="225" text-anchor="middle" font-size="44" font-weight="900" fill="#e8c46a" font-family="Noto Serif TC,serif">柴桑大殿</text></svg>`}
+function tentFrame(){const u='t'+(++UID);return `<svg ${V}><defs><linearGradient id="${u}" x1="0" x2="1"><stop offset="0" stop-color="#c98a4a"/><stop offset="1" stop-color="#e8c08a"/></linearGradient></defs><path d="M0 0 H360 C300 200 240 480 180 900 H0Z" fill="url(#${u})"/><path d="M1600 0 H1240 C1300 200 1360 480 1420 900 H1600Z" fill="url(#${u})"/><path d="M0 0 H1600 V60 C1200 120 400 120 0 60Z" fill="#b8763a"/>${[80,160,240].map(x=>`<path d="M${x} 0 C${x-20} 300 ${x-60} 600 ${x-90} 900" stroke="#a86a32" stroke-width="4" fill="none" opacity=".5"/><path d="M${1600-x} 0 C${1620-x} 300 ${1660-x} 600 ${1690-x} 900" stroke="#a86a32" stroke-width="4" fill="none" opacity=".5"/>`).join('')}<rect x="680" y="70" width="240" height="64" rx="6" fill="#3a2416" stroke="#d9b04a" stroke-width="5"/><text x="800" y="116" text-anchor="middle" font-size="38" font-weight="900" fill="#e8c46a" font-family="Noto Serif TC,serif">東吳水寨</text></svg>`}
+function labelL(t){return `<svg ${V}><rect x="${800-t.length*24-30}" y="60" width="${t.length*48+60}" height="70" rx="8" fill="#2a1a10" opacity=".8" stroke="#d9b04a" stroke-width="4"/><text x="800" y="110" text-anchor="middle" font-size="40" font-weight="900" fill="#f3dca0" font-family="Noto Serif TC,serif">${t}</text></svg>`}
+function fogL(){return `<svg ${V}><defs><filter id="fg${++UID}"><feGaussianBlur stdDeviation="30"/></filter></defs><g class="clouds" filter="url(#fg${UID})" fill="#fff" opacity=".7">${[[200,520,400],[900,600,500],[1400,480,380],[600,420,300],[1200,700,420]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.25}"/>`).join('')}</g></svg>`}
+function treesL(){return `<svg ${V}>${[[60,560],[180,600],[300,580],[1300,580],[1420,600],[1540,560],[460,540],[1150,540]].map(([x,y],i)=>`<rect x="${x-10}" y="${y-40}" width="20" height="120" fill="#5a3a1a"/><ellipse cx="${x}" cy="${y-80}" rx="${80+(i%3)*20}" ry="${100+(i%2)*20}" fill="${['#3f7a4a','#4f8a55','#2f6a40'][i%3]}"/><ellipse cx="${x-20}" cy="${y-110}" rx="40" ry="40" fill="#7fb07a" opacity=".5"/>`).join('')}</svg>`}
+function altarL(){return `<svg ${V}><path d="M420 660 L560 520 H1040 L1180 660Z" fill="#a8957a"/><path d="M560 520 L640 440 H960 L1040 520Z" fill="#c4b192"/><path d="M640 440 L700 390 H900 L960 440Z" fill="#d8c8a8"/>${[480,560,640,720,880,960,1040,1120].map((x,i)=>`<rect x="${x}" y="${300-(i%2)*30}" width="8" height="${300+(i%2)*30}" fill="#5a3a1a"/><path d="M${x+8} ${304-(i%2)*30} C${x+60} ${290-(i%2)*30} ${x+90} ${330-(i%2)*30} ${x+110} ${320-(i%2)*30} L${x+100} ${380-(i%2)*30} C${x+70} ${390-(i%2)*30} ${x+50} ${360-(i%2)*30} ${x+8} ${370-(i%2)*30}Z" fill="${['#b8322a','#d9a23a','#2f6e5a','#2f5a8f'][i%4]}"/>`).join('')}${[200,280,360].map(y=>`<path d="M1200 ${y} q80 -30 160 0 t160 0" stroke="#fff" stroke-width="8" fill="none" opacity=".7" stroke-linecap="round"/>`).join('')}</svg>`}
+function roadL(){return `<svg ${V}><path d="M560 900 C640 780 720 700 780 640 L820 640 C880 700 960 780 1040 900Z" fill="#7a5530"/><path d="M640 900 C700 800 760 700 795 645" stroke="#5a3a1a" stroke-width="6" fill="none" stroke-dasharray="30 24"/>${[[700,820],[900,760],[760,720]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="40" ry="8" fill="#9a7a52" opacity=".7"/>`).join('')}<g transform="translate(980 700) rotate(18)"><rect x="0" y="-120" width="6" height="120" fill="#4a2c16"/><path d="M6 -118 L70 -104 L64 -60 L6 -66Z" fill="#2b3566"/><text x="34" y="-80" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="Noto Serif TC,serif">曹</text></g></svg>`}
+function glowL(t){const u='gl'+(++UID);const c=t==='fire'?'#ff9a4a':t==='night'?'#ffe9b0':'#fff4d6';return `<svg ${V}><defs><radialGradient id="${u}" cx="${t==='fire'?.75:.25}" cy=".15" r=".9"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset=".6" stop-color="${c}" stop-opacity="0"/></radialGradient><radialGradient id="${u}v" cx=".5" cy=".5" r=".75"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1a10" stop-opacity=".28"/></radialGradient></defs><rect width="1600" height="900" fill="url(#${u})"/><rect width="1600" height="900" fill="url(#${u}v)"/></svg>`}
+
+function layers(bg,t){
+  if(IMGS.bg[bg])return [[6,`<img src="${IMGS.bg[bg]}" alt="">`],[0,glowL(t)]];
+  const L=[[2,skyL(t)],[6,mountainsL(t)]];
+  if(bg==='hall'){L.push([10,cliffL(80,420,1)],[16,riverL(t,boat(900,640,.45,'#8e2a22','孫')+boat(1250,600,.3,'#2b3566','曹')+boat(1450,610,.25,'#2b3566','曹'))],[28,floorL('wood')],[34,hallFrame()])}
+  if(bg==='camp'){L.push([10,cliffL(60,460,1)],[16,riverL(t,boat(700,660,.55,'#8e2a22','孫')+boat(1050,620,.42,'#8e2a22','周')+boat(1350,640,.48,'#8e2a22','孫'))],[28,floorL('deck')],[34,tentFrame()])}
+  if(bg==='fog'){L.push([10,cliffL(1150,420,0)],[16,riverL(t,boat(1200,600,.32,'#2b3566','曹')+boat(1450,590,.28,'#2b3566','曹')+boat(380,700,.6,'#8e2a22','',{straw:1,arrows:1})+boat(760,660,.48,'#8e2a22','',{straw:1,arrows:1}))],[20,fogL()],[28,floorL('deck')],[34,labelL('大霧長江')])}
+  if(bg==='fire'){L.push([10,cliffL(60,460,1)],[16,riverL(t,[700,920,1140,1360].map((x,i)=>boat(x,610+(i%2)*14,.36,'#2b3566','曹',{burn:1})).join('')+`<path d="M640 618 H1420" stroke="#2a2a2a" stroke-width="6" stroke-dasharray="20 12"/>`+boat(300,700,.5,'#8e2a22','孫'))],[28,floorL('shore')],[34,labelL('赤壁火攻')])}
+  if(bg==='altar'){L.push([12,altarL()],[28,floorL('stone')],[34,labelL('南屏山七星壇')])}
+  if(bg==='road'){L.push([12,treesL()],[22,roadL()],[34,labelL('華容道')])}
+  if(bg==='hero'){L.push([10,cliffL(560,460,1)],[18,riverL(t,boat(1200,620,.36,'#2b3566','曹',{burn:1})+boat(1420,600,.3,'#2b3566','曹',{burn:1})+boat(320,700,.6,'#8e2a22','孫')+boat(620,740,.5,'#2f6e4a','劉'))])}
+  L.push([0,glowL(t)]);return L;
+}
+/* 地面：7 欄 × 4 列，第 0 列最遠（北），第 3 列最近（南）；越遠越小，做出立體透視 */
+const GRID={cols:7,rows:4,start:{x:3,y:3},spots:[{x:0,y:2,d:'西',a:'←',c:'#d7322b'},{x:3,y:0,d:'北',a:'↑',c:'#c48a00'},{x:6,y:2,d:'東',a:'→',c:'#1f6fb8'}]};
+function gp(x,y){const hw=30+6*y;return {l:50+(x-3)/3*hw,t:60+y*11.5,s:.62+y*.13}}
+function groundHTML(){
+  let h='';for(let y=0;y<GRID.rows;y++)for(let x=0;x<GRID.cols;x++){const p=gp(x,y);h+=`<i class="gdot" style="left:${p.l}%;top:${p.t}%;--s:${p.s}"></i>`}
+  GRID.spots.forEach((sp,i)=>{const p=gp(sp.x,sp.y);
+    h+=`<i class="ring" style="left:${p.l}%;top:${p.t}%;--s:${p.s};--c:${sp.c}"></i>`
+     +`<button class="spot" data-i="${i}" style="left:${p.l}%;top:${p.t-1}%;--s:${p.s};--c:${sp.c};z-index:${10+sp.y*2}" aria-label="往${sp.d}的對策 ${i+1}"><span class="flag"><b>${sp.d} ${sp.a}</b>對策 ${i+1}</span><span class="pole"></span></button>`});
+  return `<div class="ground" id="ground">${h}</div>`;
+}
+function actor(id,side,mood){
+  if(IMGS.f[id])return `<div class="actor ${side}"${id==='zhuge'?' id="walker"':''} style="--c:${PEOPLE[id].tag}"><img src="${IMGS.f[id]}" alt="${PEOPLE[id].name}"><span class="nm">${PEOPLE[id].name}</span></div>`;
+  if(id==='zhuge')return IMGS.p.zhuge?`<div class="walker stroll stand" id="walker"><div class="standee"><img src="${IMGS.p.zhuge}" alt="諸葛亮"><span class="nm">孔明</span></div></div>`:`<div class="walker" id="walker">${figure()}</div>`;
+  return `<div class="speaker card-r"><div class="card">${portrait(id,mood)}<span class="plate" style="background:${PEOPLE[id].tag}">${PEOPLE[id].name}</span></div></div>`;
+}
+function cast(who,mood){/* 有人說話：孔明在左、對方在右，面對面 */
+  if(!who||who==='zhuge')return actor('zhuge',IMGS.f.zhuge?'solo':'l',mood);
+  return actor('zhuge','l')+actor(who,'r',mood);
+}
+function stageHTML(bg,t,who,mood,mode){
+  return layers(bg,t).map(([d,svg])=>`<div class="layer" style="--d:${d}">${svg}</div>`).join('')
+   +(mode==='face'||who?cast(who,mood):'')
+   +(mode==='walker'&&IMGS.f.zhuge?`<div class="actor stroll" id="walker" style="--c:${PEOPLE.zhuge.tag}"><img src="${IMGS.f.zhuge}" alt="諸葛亮"><span class="nm">孔明</span></div>`:'')
+   +(mode==='walker'&&!IMGS.f.zhuge?(IMGS.p.zhuge?`<div class="walker stroll" id="walker"><div class="standee"><img src="${IMGS.p.zhuge}" alt="諸葛亮"><span class="nm">孔明</span></div></div>`:`<div class="walker" id="walker">${figure()}</div>`):'');
+}
+/* 視差：手指拖動、滑鼠移動或平板傾斜時，各層以不同速度移動 */
+const PAR={x:0,y:0,tx:0,ty:0,last:0};
+function parallaxInit(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const setT=(x,y)=>{PAR.tx=Math.max(-1,Math.min(1,x));PAR.ty=Math.max(-1,Math.min(1,y));PAR.last=performance.now()};
+  document.addEventListener('pointermove',e=>{const st=e.target.closest&&e.target.closest('.stage');if(!st)return;const r=st.getBoundingClientRect();setT((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)});
+  window.addEventListener('deviceorientation',e=>{if(e.gamma==null)return;setT(e.gamma/25,(e.beta-40)/30)});
+  const tick=t=>{if(t-PAR.last>2500){PAR.tx=Math.sin(t/3200)*.7;PAR.ty=Math.sin(t/4100)*.3}
+    PAR.x+=(PAR.tx-PAR.x)*.06;PAR.y+=(PAR.ty-PAR.y)*.06;
+    document.querySelectorAll('.stage').forEach(s=>{s.style.setProperty('--px',PAR.x.toFixed(3));s.style.setProperty('--py',PAR.y.toFixed(3))});
+    requestAnimationFrame(tick)};
+  requestAnimationFrame(tick);
+}
+
+/* ========== 劇本（每一幕一筆資料，之後要加幕或改內容都在這裡） ========== */
+const ORDER=['a1','a2','a3','a4','a5'];
+const ACTS={
+a1:{no:'第一幕',title:'舌戰柴桑',bg:'hall',
+ intro:{who:'lusu',mood:'worry',text:'建安十三年秋，曹操取荊州，八十萬大軍順江東下。你隨魯肅來到柴桑，大殿裡群臣已吵成一團。'},
+ scenes:[
+  {who:'zhangzhao',mood:'calm',tint:'day',line:'曹操兵多將廣，降了可保江東百姓。',q:'張昭這樣說，你怎麼回？',
+   opts:[
+    {t:'冷笑說：「你們降了照樣做官，主公降了能去哪裡？」',d:{trust:2},react:'孫權眼睛一亮，緊握的拳頭鬆開了。張昭的臉卻漲得通紅，從此把你當成敵人。',face:'angry',flag:'zhangzhaoHate'},
+    {t:'列出曹軍弱點：北方兵不習水戰、遠來疲憊、荊州人心未服。',d:{trust:1,morale:1},react:'大殿安靜下來，東吳的武將們紛紛點頭：「說得有理！」',face:'worry'},
+    {t:'先附和「降也是一條路」，想試探孫權。',d:{trust:-1},react:'孫權皺起眉頭，覺得你不可靠。站在一旁的魯肅急得直冒汗。',face:'happy',flag:'lusuWorry'}]},
+  {who:'sunquan',mood:'worry',tint:'dusk',line:'劉豫州兵敗，憑什麼跟我聯手？',q:'孫權私下問你，你怎麼回答？',
+   opts:[
+    {t:'激將：「不如就降吧，反正江東也打不過。」',d:{morale:2,trust:-1},react:'孫權拍案大怒：「我孫權豈能受制於人！」他雖然不高興，卻被激起了鬥志。',face:'angry'},
+    {t:'坦白說明：劉備尚有關羽水軍與劉琦兵馬約兩萬。',d:{trust:2},react:'孫權點點頭：「你說實話，我就信你。」',face:'happy'},
+    {t:'誇大說劉備還有十萬大軍。',d:{trust:1},react:'孫權聽了很高興，當下更信任你了……',face:'happy',
+     later:{who:'lusu',mood:'worry',text:'幾天後，魯肅派人打聽回來：「劉備哪有十萬大軍？只有兩萬左右啊！」謊話被識破，孫權非常失望。',sum:'謊話被拆穿了，信任一下子掉了很多。',d:{trust:-3}}}]},
+  {who:'sunquan',mood:'calm',tint:'night',line:'這件事太大了，我要等周瑜回來再決定。',q:'孫權要等周瑜，你下一步怎麼做？',
+   opts:[
+    {t:'請魯肅帶你去見周瑜，先說服大都督。',d:{morale:1},react:'魯肅立刻備船：「走！公瑾一定聽得進去。」你解鎖了第二幕「周瑜之盟」。',face:'happy',flag:'zhouyuPath'},
+    {t:'留在殿上繼續遊說張昭一派。',d:{trust:1},react:'孫權看你這麼努力，更信任你了，但時間也一天天被拖延。',face:'calm',flag:'delay'},
+    {t:'寫信回報劉備，請他做好撤退準備。',d:{trust:-1},react:'信被東吳的人看見了，孫權懷疑你們根本沒打算真心聯手。「聯盟破裂」的危機提早出現。',face:'angry',flag:'breakPath'}]}],
+ endings:[
+  {id:'win',min:5,badge:'聯盟成立',color:'#2fae7a',who:'sunquan',mood:'angry',title:'孫劉聯盟成立！',quote:'孫權拔劍砍案：「再言降者，與此案同！」',text:'東吳上下齊心，決定與劉備聯手抗曹。你成功完成柴桑的任務。',go:'a2'},
+  {id:'mid',min:2,badge:'兵少難度高',color:'#f08a24',who:'sunquan',mood:'worry',title:'勉強出兵',quote:'孫權：「好吧，我先撥一些兵馬給你們。」',text:'孫權答應出兵，但只給了少量兵馬。第二幕的難度會提高。',go:'a2',carry:{text:'第一幕只借到少量兵馬，士氣比較低。',d:{morale:-1}}},
+  {id:'lose',min:-99,badge:'孤軍奮戰',color:'#e0453a',who:'zhangzhao',mood:'happy',title:'曹操使者先到',quote:'孫權遲疑不決，曹操的使者已經來到柴桑……',text:'聯盟遲遲談不成，你進入「孤軍奮戰」支線，還有最後一次機會。',go:'alone'}],
+ flagText:{zhangzhaoHate:'張昭從此敵視你。',lusuWorry:'魯肅曾經替你著急。',zhouyuPath:'已解鎖第二幕「周瑜之盟」。',delay:'時間被拖延，曹軍又更近了。',breakPath:'「聯盟破裂」的危機提早出現。'},
+ tip:'孫權說「再言降者，與此案同」並砍斷桌案，這件事在正史《三國志》裡就有記載。'},
+
+alone:{no:'支線',title:'孤軍奮戰',bg:'hall',side:1,
+ intro:{who:'lusu',mood:'worry',text:'曹操的使者帶來勸降信，孫權還在猶豫。劉備只剩兩萬兵馬，留在夏口等你的消息。魯肅偷偷來找你。'},
+ scenes:[
+  {who:'lusu',mood:'worry',tint:'night',line:'先生，現在還有機會嗎？',q:'只剩最後一次機會，你要怎麼做？',
+   opts:[
+    {t:'請魯肅連夜帶你去鄱陽湖找周瑜，做最後一搏。',d:{trust:1},react:'魯肅咬牙說：「好！就賭這一次！」小船在夜裡划向鄱陽湖。',face:'happy',end:'back'},
+    {t:'勸劉備放棄聯盟，帶兵往更南方逃。',d:{morale:-2},react:'劉備只能一路往南撤退。',face:'worry',end:'over'},
+    {t:'幫劉備寫信給曹操，請求投降。',d:{trust:-2},react:'魯肅嘆了一口氣，轉身離開了。',face:'angry',end:'over'}]}],
+ endings:[
+  {id:'back',badge:'絕處逢生',color:'#2fae7a',who:'zhouyu',mood:'calm',title:'見到周瑜了！',quote:'周瑜：「聽說你很會說話，說來聽聽。」',text:'你抓住最後一次機會見到周瑜，但前面耽誤太久，第二幕會比較辛苦。',go:'a2',carry:{text:'前面耽誤太久，大家對聯盟還沒有信心。',d:{trust:-1}}},
+  {id:'over',over:1,badge:'遊戲結束',color:'#3b3f55',who:'caocao',mood:'happy',title:'孫劉沒能聯手',quote:'曹操大笑：「江東、荊州，都是我的了！」',text:'沒有聯盟，孫權和劉備被曹操各個擊破，赤壁之戰沒有發生。'}],
+ flagText:{},
+ tip:'歷史上，諸葛亮真的是在劉備兵敗後，到柴桑見孫權，促成了孫劉聯盟。'},
+
+a2:{no:'第二幕',title:'周瑜之盟',bg:'camp',
+ intro:{who:'zhouyu',mood:'calm',text:'你來到周瑜的水寨。周瑜很欣賞你的才智，卻也擔心你將來會成為東吳的對手。'},
+ extra:[{flag:'breakPath',text:'孫權還記得你寫的那封撤退信。',d:{trust:-1}}],
+ scenes:[
+  {who:'zhouyu',mood:'calm',tint:'day',line:'曹軍到底有多可怕？你說說看。',q:'周瑜問你曹軍的實力，你怎麼說？',
+   opts:[
+    {t:'算給他聽：曹軍說有八十萬，其實北方兵十五六萬、荊州降兵七八萬，而且又累又生病。',d:{trust:2,morale:1},react:'周瑜拍手大笑：「你算的跟我想的一樣！」',face:'happy'},
+    {t:'說曹軍真的有八十萬，勸他小心防守就好。',d:{morale:-1},react:'周瑜皺起眉頭：「照你這樣說，這仗還怎麼打？」',face:'worry'},
+    {t:'故意說：「曹操想把江東的大喬、小喬搶走。」',d:{morale:2,trust:-1},react:'周瑜氣得拔劍，決心開戰，但他也覺得你在耍心機。',face:'angry'}]},
+  {who:'zhouyu',mood:'angry',tint:'day',line:'軍中缺箭，十天內，你能造出十萬支箭嗎？',q:'周瑜出了一道難題，你怎麼回答？',
+   opts:[
+    {t:'「不用十天，三天就夠，交不出來甘願受罰。」',d:{trust:1,morale:1},react:'周瑜愣住了，心想：「三天？看你怎麼變出來！」',face:'worry',flag:'promise3'},
+    {t:'「做不到，請都督另外找工匠。」',d:{trust:-1},react:'周瑜冷笑：「原來你也只是會說大話。」',face:'angry'},
+    {t:'「我立刻帶工匠日夜趕工。」',d:{morale:1},react:'工匠們開始趕工，但十天最多做出兩三萬支。',face:'calm'}]},
+  {who:'lusu',mood:'worry',bg:'fog',tint:'fog',line:'先生，江上起大霧了！我借你二十艘船，你要怎麼用？',q:'大霧瀰漫的夜晚，你要怎麼用這二十艘船？',
+   opts:[
+    {t:'船上綁滿草人，擂鼓吶喊，開到曹營前面。',d:{trust:2,morale:2},react:'曹軍怕霧裡有埋伏，萬箭齊發，箭全都插在草人上，一共十萬多支！',face:'happy',flag:'arrows'},
+    {t:'趁著大霧，直接衝去攻打曹營。',d:{morale:-2},react:'船少兵少，被曹軍打退，損失了不少人。',face:'worry'},
+    {t:'不出船，在岸邊等霧散了再說。',d:{trust:-1},react:'霧散了，什麼也沒拿到，周瑜搖搖頭。',face:'worry'}]}],
+ endings:[
+  {id:'win',min:6,badge:'周瑜心服',color:'#2fae7a',who:'zhouyu',mood:'happy',title:'周瑜心服口服',quote:'周瑜嘆道：「孔明神機妙算，我不如他！」',text:'孫劉兩軍正式在赤壁一帶集結，準備對付曹操。',go:'a3'},
+  {id:'mid',min:2,badge:'勉強合作',color:'#f08a24',who:'zhouyu',mood:'worry',title:'勉強合作',quote:'周瑜：「好吧，先一起對付曹操再說。」',text:'聯軍集結了，但周瑜還不太信任你，第三幕要更小心。',go:'a3',carry:{text:'周瑜還不太信任你，士氣受到影響。',d:{morale:-1}}},
+  {id:'over',min:-99,over:1,badge:'遊戲結束',color:'#3b3f55',who:'zhouyu',mood:'angry',title:'周瑜把你趕走',quote:'周瑜：「你一點用處也沒有，回夏口去吧！」',text:'周瑜不再相信劉備這邊，孫劉聯盟還沒開打就散了。'}],
+ flagText:{promise3:'你答應周瑜三天交出十萬支箭。',arrows:'草船借箭成功，拿到十萬多支箭。'},
+ tip:'「草船借箭」和「搶大喬小喬」是小說《三國演義》寫的故事，正史《三國志》沒有記載。周瑜估算曹軍只有二十多萬人，則是正史裡周瑜對孫權說過的話。'},
+
+a3:{no:'第三幕',title:'苦肉計與連環計',bg:'camp',
+ intro:{who:'huanggai',mood:'calm',text:'兩軍在赤壁隔著長江對峙。曹軍是北方人，不習慣坐船，很多士兵暈船生病。老將黃蓋走進帳中。'},
+ scenes:[
+  {who:'huanggai',mood:'happy',tint:'day',line:'曹軍的船一艘挨著一艘，用火攻一定燒得起來！',q:'黃蓋提出火攻，你怎麼看？',
+   opts:[
+    {t:'大力支持，並提醒一定要等風向對了才行。',d:{trust:1,morale:2},react:'黃蓋點頭：「軍師想得周到！」',face:'happy'},
+    {t:'覺得太冒險，建議跟曹軍正面硬拚。',d:{morale:-2},react:'將士們面面相覷，曹軍人那麼多，正面打太難了。',face:'worry'},
+    {t:'支持火攻，還說：「要讓曹軍相信我們，火船才靠得近。」',d:{trust:2,morale:1},react:'周瑜和黃蓋互看一眼：「這正是我們在想的！」',face:'happy',flag:'fakePlan'}]},
+  {who:'zhouyu',mood:'worry',tint:'dusk',line:'要讓曹操相信黃蓋真的要投降，該怎麼做？',q:'怎樣才能騙過曹操？',
+   opts:[
+    {t:'讓周瑜假裝和黃蓋吵架，當眾打黃蓋一頓。',d:{morale:2},react:'黃蓋被打得皮開肉綻，曹操的探子看到了，回去報告說：「黃蓋恨死周瑜了！」',face:'worry',flag:'kurou'},
+    {t:'讓黃蓋寫一封投降信，說自己受不了周瑜。',d:{trust:1,morale:1},react:'曹操讀完信，摸著鬍子說：「黃蓋要來投降？好！」',face:'calm'},
+    {t:'直接派黃蓋去曹營，當面跟曹操說。',d:{morale:-2},react:'曹操懷疑有詐，差點把黃蓋扣下來。',face:'angry'}]},
+  {who:'pangtong',mood:'calm',tint:'dusk',line:'我想去曹營，勸曹操把船用鐵鍊連起來。',q:'龐統要去獻「連環計」，你怎麼做？',
+   opts:[
+    {t:'暗中幫忙，請他跟曹操說：「船連起來就不會暈船。」',d:{morale:2},react:'曹操大喜，把幾百艘船用鐵鍊連在一起，船真的不晃了，可是也動不了了。',face:'happy',flag:'chained'},
+    {t:'怕龐統被識破，勸他不要去。',d:{trust:-1},react:'龐統搖搖頭：「不冒險，怎麼打勝仗？」',face:'worry'},
+    {t:'自己偷偷跑去曹營獻計。',d:{morale:-3},react:'太危險了！你被曹軍認出來，差一點就被抓住。',face:'worry'}]}],
+ endings:[
+  {id:'win',min:5,badge:'萬事俱備',color:'#2fae7a',who:'huanggai',mood:'happy',title:'萬事俱備',quote:'黃蓋：「火船、油、乾草都準備好了！」',text:'曹軍的船連在一起，黃蓋也騙過了曹操，只差最後一樣東西。',go:'a4'},
+  {id:'mid',min:2,badge:'準備不足',color:'#f08a24',who:'zhouyu',mood:'worry',title:'準備還不夠',quote:'周瑜：「計畫有些地方還不穩，只能硬著頭皮上。」',text:'火攻的準備不夠完整，第四幕會比較辛苦。',go:'a4',carry:{text:'準備不足，將士們有點緊張。',d:{morale:-1}}},
+  {id:'over',min:-99,over:1,badge:'遊戲結束',color:'#3b3f55',who:'caocao',mood:'happy',title:'計謀被識破',quote:'曹操：「想騙我？沒那麼容易！」',text:'曹操看穿了計謀，加強防備，聯軍再也找不到機會。'}],
+ flagText:{fakePlan:'你一開始就想到要讓曹軍相信火船。',kurou:'黃蓋用了苦肉計。',chained:'曹軍戰船被鐵鍊連在一起。'},
+ tip:'黃蓋提出火攻、寫信假裝投降，正史都有記載。被打一頓的「苦肉計」和龐統獻「連環計」則是《三國演義》加上去的情節。'},
+
+a4:{no:'第四幕',title:'借東風・火燒赤壁',bg:'altar',
+ intro:{who:'zhouyu',mood:'worry',text:'萬事俱備，只欠東風！冬天江上吹的是西北風，火船一點火，火反而會燒回自己的營寨。周瑜急得病倒了。'},
+ scenes:[
+  {who:'zhouyu',mood:'worry',tint:'day',line:'冬天只有西北風，火攻要怎麼辦？',q:'風向不對，你怎麼幫周瑜？',
+   opts:[
+    {t:'觀察天象、問當地漁民，知道這幾天可能會吹東南風。',d:{trust:2,morale:1},react:'周瑜坐起來：「你連天氣都算到了？」',face:'happy'},
+    {t:'在南屏山築七星壇，作法「借東風」。',d:{morale:2},react:'大家半信半疑，但看到你這麼有把握，士氣大振。',face:'worry'},
+    {t:'「那就放棄火攻吧。」',d:{morale:-2,trust:-1},react:'周瑜氣得把藥碗摔在地上。',face:'angry'}]},
+  {who:'huanggai',mood:'happy',bg:'fire',tint:'night',line:'東南風吹起來了！我的火船什麼時候出發？',q:'黃蓋的火船要怎麼出發？',
+   opts:[
+    {t:'先掛上投降的旗子，靠近曹營到兩里左右再點火。',d:{morale:2,trust:1},react:'曹軍以為黃蓋來投降，沒有防備。火船一點火，像火龍一樣衝進曹營！',face:'happy'},
+    {t:'一出發就點火，越快越好。',d:{morale:-2},react:'火船還沒靠近就燒光了，曹軍嚇了一跳，開始提防。',face:'worry'},
+    {t:'等天亮看清楚再出發。',d:{trust:-1},react:'天亮了，風勢變弱，差一點錯過機會。',face:'worry'}]},
+  {who:'zhouyu',mood:'happy',bg:'fire',tint:'fire',line:'曹營燒起來了！接下來怎麼辦？',q:'大火燒起來了，下一步呢？',
+   opts:[
+    {t:'孫劉聯軍水陸一起進攻，追擊曹軍。',d:{trust:2,morale:1},react:'聯軍喊殺聲震天，曹軍大敗，死傷無數。',face:'happy'},
+    {t:'只讓東吳去追，劉備的軍隊在後面休息。',d:{trust:-1},react:'周瑜不太高興：「聯盟就是要一起出力啊！」',face:'angry'},
+    {t:'先去搶曹軍留下的糧草。',d:{morale:-1},react:'大家忙著搬糧草，曹操趁亂逃走了。',face:'worry'}]}],
+ endings:[
+  {id:'win',min:6,badge:'火燒赤壁',color:'#2fae7a',who:'zhouyu',mood:'happy',title:'火燒赤壁大勝！',quote:'周瑜站在船頭：「曹軍敗了！」',text:'大火燒紅了江面和赤壁，曹操的戰船幾乎全部被燒毀，只能帶著殘兵逃走。',go:'a5'},
+  {id:'mid',min:2,badge:'小勝',color:'#f08a24',who:'huanggai',mood:'calm',title:'打贏了，但不夠漂亮',quote:'黃蓋：「燒掉不少船，可惜曹軍主力還在。」',text:'聯軍打贏了，但曹軍損失沒有那麼大，最後一幕要更用心。',go:'a5',carry:{text:'曹軍還有不少兵馬，追擊更困難。',d:{morale:-1}}},
+  {id:'over',min:-99,over:1,badge:'遊戲結束',color:'#3b3f55',who:'caocao',mood:'happy',title:'火攻失敗',quote:'曹操：「哈哈，你們的火燒到自己了！」',text:'火攻沒有成功，曹軍順江而下，東吳守不住了。'}],
+ flagText:{},
+ tip:'赤壁之戰時真的吹起了東南風，讓火攻成功。但諸葛亮在七星壇「借東風」，是《三國演義》寫的故事。'},
+
+a5:{no:'第五幕',title:'華容道',bg:'road',final:1,
+ intro:{who:'guanyu',mood:'calm',text:'曹操帶著殘兵往華容道逃走，路上全是爛泥，人馬走得又慢又亂。這是最後一關，你要安排好最後一步。'},
+ scenes:[
+  {who:'guanyu',mood:'angry',tint:'day',line:'軍師，曹操往這邊逃了，我們要怎麼攔？',q:'你要怎麼派兵追曹操？',
+   opts:[
+    {t:'派趙雲、張飛、關羽三路埋伏，一路一路追擊。',d:{morale:2,trust:1},react:'曹操逃一段就遇到一批伏兵，嚇得魂都飛了。',face:'happy'},
+    {t:'所有兵馬只守住一條大路。',d:{morale:-1},react:'曹操改走小路，繞過了你的兵馬。',face:'worry'},
+    {t:'不追了，讓東吳自己去追。',d:{trust:-2},react:'東吳將領很不高興：「劉備只想撿便宜！」',face:'angry'}]},
+  {who:'guanyu',mood:'worry',tint:'dusk',line:'曹操以前對我有恩，如果在華容道遇到他……',q:'關羽出發前很猶豫，你怎麼交代他？',
+   opts:[
+    {t:'跟他說：「你重情義，到時候要想清楚哪件事對大家最重要。」',d:{trust:1,morale:1},react:'關羽默默點頭，把這句話記在心裡。',face:'calm'},
+    {t:'要關羽立下軍令狀：放走曹操就要受軍法處置。',d:{morale:2},react:'關羽大聲說：「我一定抓住曹操！」最後他還是念舊情，放曹操走了。',face:'angry',flag:'release'},
+    {t:'什麼都不說，讓他自己決定。',d:{trust:-1},react:'關羽帶著滿腹心事出發了。',face:'worry'}]},
+  {who:'sunquan',mood:'calm',bg:'hall',tint:'day',line:'仗打贏了，荊州該怎麼分呢？',q:'大戰結束，孫劉兩家要怎麼相處？',
+   opts:[
+    {t:'和東吳好好商量，先借荊州一部分安頓，繼續維持聯盟。',d:{trust:2,morale:1},react:'孫權點頭：「好，以後還要一起對付曹操。」',face:'happy'},
+    {t:'趁東吳不注意，搶先占下荊州所有城池。',d:{trust:-3},react:'孫權大怒：「劉備忘恩負義！」聯盟出現了大裂痕。',face:'angry'},
+    {t:'把荊州全部讓給東吳。',d:{trust:1,morale:-1},react:'孫權很高興，但劉備的軍隊沒有地方落腳了。',face:'happy'}]}],
+ endings:[
+  {id:'win',min:5,final:1,badge:'三分天下',color:'#2fae7a',who:'sunquan',mood:'happy',title:'三分天下的開始',quote:'曹操退回北方，孫權穩住江東，劉備取得立足之地。',text:'赤壁之戰以弱勝強，從此魏、蜀、吳三分天下的局面慢慢形成。你完成了全部五幕！'},
+  {id:'mid',min:2,final:1,badge:'慘勝',color:'#f08a24',who:'guanyu',mood:'worry',title:'贏了，但代價不小',quote:'劉備：「總算撐過來了。」',text:'曹軍退回北方，但孫劉兩家心裡都有疙瘩，往後的路還很長。你完成了全部五幕！'},
+  {id:'over',min:-99,over:1,badge:'遊戲結束',color:'#3b3f55',who:'caocao',mood:'happy',title:'聯盟破裂',quote:'曹操在北方笑了：「他們自己打起來了！」',text:'孫劉兩家為了荊州翻臉，曹操養好兵力後捲土重來。'}],
+ flagText:{release:'關羽在華容道放走了曹操。'},
+ tip:'曹操兵敗後真的從華容道逃走，路很泥濘，正史有記載。但諸葛亮派關羽守華容道、關羽念舊情放走曹操，是《三國演義》寫的故事。'}
+};
+
+const PROMPTS={"STYLE":{"zh":"參考我上傳的圖片的寫實電影風格（電影劇照、真人演員、自然光、細膩的皮膚與布料質感、淺景深），重新繪製一張全新的畫面，不要照抄原圖的人物和構圖。時代是東漢末年建安十三年（西元208年，赤壁之戰），服裝、髮式、盔甲和器物都要符合漢代。畫面明亮通透、色彩自然飽和，不要昏暗陰沉。畫面中不要出現任何文字、字幕或浮水印。","en":"Use the uploaded image only as a style reference: cinematic photo-realistic film still, real actors, natural light, detailed skin and fabric texture, shallow depth of field. Create a completely new image and do not copy the person or composition of the reference. Setting: late Eastern Han dynasty, 208 AD (the Battle of Red Cliffs); costumes, hairstyles, armor and props accurate to the Han period. Bright, clear, naturally saturated colors, not dark or gloomy. No text, captions, subtitles or watermarks anywhere."},"PORT":{"zh":"直式 3:4 半身肖像，人物稍微朝向畫面左側，背景是淺色、柔和模糊的室內或江景。","en":"Vertical 3:4 half-body portrait, the person turned slightly toward the left of the frame, light softly blurred background."},"SCN":{"zh":"橫式 16:9 場景圖，畫面中不要有主要人物（遠處小人影可以），畫面下半部留出平坦開闊的地面，之後遊戲角色會在上面左右走動。","en":"Wide 16:9 scene with no main characters (tiny distant figures are fine); keep the lower half of the frame as a flat open ground where game characters will stroll left and right."},"PROMPTS":[{"k":"p","id":"zhuge","name":"諸葛亮","zh":"27 歲的年輕謀士諸葛亮，清瘦俊秀，留著細細的八字鬍，頭戴深藍灰色綸巾，身穿白色寬袖長袍、深色交領鑲邊，手持白色羽毛扇，神情沉著自信。","en":"Zhuge Liang, a 27-year-old young strategist, slim and handsome, thin mustache, dark blue-grey silk headscarf (guanjin), white wide-sleeved robe with dark cross-collar trim, holding a white feather fan, calm and confident."},{"k":"p","id":"sunquan","name":"孫權","zh":"26 歲的年輕君主孫權，方臉，留著帶紅褐色的短鬍子，頭戴黑色漢代官冠，身穿深紅色錦袍、金色滾邊，神情威嚴但眉頭微皺，正在猶豫思考。","en":"Sun Quan, a 26-year-old young ruler, square face, short reddish-brown beard, black Han court cap, deep red brocade robe with gold trim, dignified but slightly frowning, hesitating in thought."},{"k":"p","id":"zhouyu","name":"周瑜","zh":"33 歲的英俊將軍周瑜，眼神銳利，短八字鬍，頭戴漢代鐵盔與紅纓，身穿紅褐色戰袍、外罩鱗甲，一手按著佩劍。","en":"Zhou Yu, a handsome 33-year-old general, sharp eyes, short mustache, Han iron helmet with red plume, reddish-brown battle robe under lamellar armor, one hand on his sword hilt."},{"k":"p","id":"lusu","name":"魯肅","zh":"36 歲的謀士魯肅，穩重溫和、表情誠懇，留短鬚，頭戴黑色幘巾，身穿綠色長袍，雙手作揖。","en":"Lu Su, a 36-year-old advisor, steady and kind with a sincere expression, short beard, black cloth head wrap, green long robe, hands joined in a respectful bow."},{"k":"p","id":"zhangzhao","name":"張昭","zh":"52 歲的老臣張昭，白髮梳成髮髻插著木簪，長長的白鬍子，身穿深紫灰色長袍，神情嚴肅，正伸手勸說。","en":"Zhang Zhao, a 52-year-old senior minister, white hair in a topknot with a wooden hairpin, long white beard, dark purple-grey robe, stern expression, gesturing as he argues."},{"k":"p","id":"huanggai","name":"黃蓋","zh":"年長的老將黃蓋，飽經風霜的臉，灰白長鬍，戴著舊鐵盔，身穿赭黃色戰袍和皮甲，眼神堅毅。","en":"Huang Gai, an elderly veteran general, weathered face, long grey beard, worn iron helmet, ochre battle robe with leather armor, determined eyes."},{"k":"p","id":"pangtong","name":"龐統","zh":"29 歲的謀士龐統，相貌樸實、眉毛粗濃，留短鬚，頭戴黑色幘巾，身穿褐色布袍，眼神機靈。","en":"Pang Tong, a 29-year-old strategist, plain face with thick eyebrows, short beard, black cloth head wrap, brown cloth robe, clever eyes."},{"k":"p","id":"guanyu","name":"關羽","zh":"四十多歲的大將關羽，臉色紅潤偏赤，丹鳳眼、濃眉，及胸的黑色長鬚，頭戴綠色頭巾，綠色戰袍外罩鎧甲，手持長柄大刀，神情威嚴。","en":"Guan Yu, a general in his forties, ruddy red complexion, phoenix eyes and thick brows, long black beard reaching his chest, green head wrap, green battle robe over armor, holding a long-handled glaive, majestic."},{"k":"p","id":"caocao","name":"曹操","zh":"53 歲的北方霸主曹操，眼神精明深沉，留黑色短鬍，頭戴黑色高冠，身穿深藍色錦袍、金色滾邊，帶著自信的微笑。","en":"Cao Cao, the 53-year-old northern warlord, shrewd deep eyes, short black beard, tall black court cap, dark blue brocade robe with gold trim, a confident smile."},{"k":"bg","id":"hero","name":"封面：赤壁全景","zh":"從高處俯瞰長江和紅色岩壁，江上兩支艦隊對峙，遠處幾艘戰船起火，黃昏金色陽光，史詩電影海報般的構圖。","en":"High view over the Yangtze River and red cliffs, two fleets facing each other on the water, a few distant warships on fire, golden sunset light, epic film-poster composition."},{"k":"bg","id":"hall","name":"柴桑大殿","zh":"東漢宮殿大殿內部，紅色漆柱、木構斗拱，磨亮的木地板向遠處延伸；大殿一側敞開，可以望見長江和遠方紅色岩壁，白天陽光斜照進來，明亮溫暖。","en":"Interior of an Eastern Han palace hall, red lacquered pillars, wooden bracket sets, polished wooden floor stretching back; one side opens onto a view of the Yangtze and distant red cliffs, daytime sunlight slanting in, bright and warm."},{"k":"bg","id":"camp","name":"東吳水寨","zh":"江邊水寨的木棧甲板近景，兩側是帳篷布幔，遠方江面停著多艘漢代樓船（多層船樓、蓆帆、紅色旗幟），遠處是紅色懸崖，晴朗白天。","en":"Close view of a wooden dock deck in a riverside naval camp, tent canvas at both sides, many Han tower ships (multi-level cabins, mat sails, red banners) moored on the river, red cliffs in the distance, clear daytime."},{"k":"bg","id":"fog","name":"大霧長江（草船借箭）","zh":"清晨大霧籠罩的長江，近處是木船甲板，旁邊的小船兩側綁滿稻草人、插滿箭矢，遠處霧中隱約看得到曹軍船影，柔和白光，不要太暗。","en":"Thick morning fog over the Yangtze, a wooden boat deck in the foreground, nearby boats lined with straw figures stuck full of arrows, faint shapes of enemy ships in the fog, soft white light, not too dark."},{"k":"bg","id":"fire","name":"火燒赤壁","zh":"黃昏的長江，遠處用鐵鍊連在一起的大批曹軍戰船起火燃燒，火光映紅江面和紅色岩壁，冒著濃煙，近處是江岸沙灘；畫面明亮壯觀，以橘紅火光為主，不要一片漆黑。","en":"The Yangtze at dusk, a large fleet of warships chained together burning in the distance, firelight reflecting on the water and the red cliffs, heavy smoke, sandy riverbank in the foreground; bright and spectacular orange firelight, not pitch dark."},{"k":"bg","id":"altar","name":"南屏山七星壇","zh":"江邊山頂上的三層石砌祭壇，四周插著各色旗幟，被東南風吹得飄揚，遠方看得到長江，白天天空有流動的雲。","en":"A three-tier stone altar on a hilltop by the river, colorful banners all around flapping in a southeast wind, the Yangtze visible in the distance, daytime sky with moving clouds."},{"k":"bg","id":"road","name":"華容道","zh":"雨後泥濘狹窄的山間小路，兩旁是樹林，地上有丟棄的曹軍旗幟和車輪痕，陰天但光線柔和明亮。","en":"A narrow muddy mountain path after rain, woods on both sides, abandoned enemy banners and wheel ruts on the ground, overcast but soft bright light."}]};
+function promptText(p,lang){const P=PROMPTS,t=p.k==='p'?P.PORT:P.SCN;return lang==='zh'?P.STYLE.zh+t.zh+p.zh:P.STYLE.en+' '+t.en+' '+p.en}
+function renderPrompts(){
+  document.getElementById('promptList').innerHTML=PROMPTS.PROMPTS.map((p,i)=>`<div class="pc"><h3>${p.name}<small>檔名 assets/${p.k==='p'?'p-':'bg-'}${p.id}.jpg</small><small>${p.k==='p'?'直式 3:4 人物':'橫式 16:9 場景'}</small></h3>${(p.k==='p'?IMGS.p[p.id]:IMGS.bg[p.id])?`<div class="done"><img src="${p.k==='p'?IMGS.p[p.id]:IMGS.bg[p.id]}" alt="">已放入遊戲</div>`:'<div class="todo">還沒有圖，遊戲先用手繪版</div>'}<textarea readonly id="pz${i}">${promptText(p,'zh')}</textarea><div class="row"><button class="btn" data-c="zh" data-i="${i}">複製中文</button><button class="btn blue" data-c="en" data-i="${i}">複製英文</button></div></div>`).join('');
+  document.querySelectorAll('#promptList [data-c]').forEach(b=>b.onclick=async()=>{const t=promptText(PROMPTS.PROMPTS[+b.dataset.i],b.dataset.c);const old=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='已複製'}catch(e){const ta=document.getElementById('pz'+b.dataset.i);ta.value=t;ta.focus();ta.select();b.textContent='已選取，請按複製'}setTimeout(()=>b.textContent=old,1800)});
+}
+/* ========== 遊戲狀態 ========== */
+const S={act:'a1',scene:0,trust:0,morale:0,gain:{trust:0,morale:0},flags:{},log:[],ending:null,carry:null,snap:null,done:[]};
+const $=id=>document.getElementById(id);
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo({top:0,behavior:'smooth'})};
+const sgn=n=>n>0?'+'+n:String(n);
+const NAME={trust:'孫權信任',morale:'東吳士氣'};
+let busy=false;
+function save(){try{localStorage.setItem('chibi-rpg-v2',JSON.stringify(S))}catch(e){}}
+
+function drawBars(){
+  [['trust','Trust'],['morale','Morale']].forEach(([k,K])=>{
+    const v=S[k],f=$('f'+K),max=10,c=Math.max(-max,Math.min(max,v)),w=Math.abs(c)/max*50;
+    f.style.width=w+'%';f.style.left=(c<0?50-w:50)+'%';f.classList.toggle('neg',c<0);
+    const el=$('v'+K),t=v===0?'0':sgn(v);if(el.textContent!==t){el.textContent=t;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
+  });
+  const t=$('vTotal'),tv=S.trust+S.morale,txt=tv===0?'0':sgn(tv);
+  if(t.textContent!==txt){t.textContent=txt;t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}
+}
+function apply(d){Object.keys(d).forEach(k=>{S[k]+=d[k];S.gain[k]+=d[k]});drawBars();save()}
+function chips(d){return Object.keys(d).map(k=>`<span class="chip ${d[k]>0?'up':'dn'}">${NAME[k]} ${sgn(d[k])}</span>`).join('')}
+const gainTotal=()=>S.gain.trust+S.gain.morale;
+
+function setStage(bg,tint,mode,who,mood){$('stage').className='stage t-'+(tint||'day');$('stage').innerHTML=stageHTML(bg,tint||'day',who,mood,mode);const w=$('walker');if(w&&w.classList.contains('stroll')){const d=(-Math.random()*20).toFixed(1)+'s';w.style.animationDelay=d;const i=w.querySelector('img');if(i&&w.classList.contains('actor'))i.style.animationDelay='0s,'+d}}
+/* 旁白朗讀：按「🔊 旁白」用男聲念出來，再按一次停止 */
+const MALE=/yunjhe|zhiwei|kangkang|yunxi|yunyang|yunjian|yunhao|yunfeng|yunze|li-?mu|eddy|reed|rocko|grandpa|\bmale\b|男/i;
+const FEMALE=/female|女|hanhan|yating|huihui|xiaoxiao|mei-?jia|ting-?ting|sin-?ji|flo|grandma|sandy|shelley|hsiaochen|hsiaoyu/i;
+let VOICE=null;
+function pickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  const vs=speechSynthesis.getVoices().filter(v=>/^(zh|cmn|yue)/i.test(v.lang));
+  const tw=v=>/tw|hant/i.test(v.lang)||/臺灣|台灣|taiwan/i.test(v.name);
+  const rank=v=>(tw(v)?0:10)+(MALE.test(v.name)?0:FEMALE.test(v.name)?4:2);  /* 一定先用台灣中文的聲音，再挑男聲 */
+  vs.sort((a,b)=>rank(a)-rank(b)||/eddy|reed/i.test(b.name)-/eddy|reed/i.test(a.name));
+  VOICE=vs[0]||null;return VOICE;
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',pickVoice)}
+function stopTTS(){if('speechSynthesis' in window)speechSynthesis.cancel();document.querySelectorAll('.tts.on').forEach(b=>b.classList.remove('on'))}
+function readOut(btn){
+  if(!('speechSynthesis' in window)){btn.textContent='（這台裝置不支援朗讀）';return}
+  if(btn.classList.contains('on')){stopTTS();return}
+  stopTTS();
+  const p=btn.parentNode.querySelector('p');const text=(p?p.textContent:'').trim();if(!text)return;
+  const u=new SpeechSynthesisUtterance(text);const v=VOICE||pickVoice();
+  u.lang='zh-TW';if(v){u.voice=v;if(!/tw|hant/i.test(v.lang)&&!/臺灣|台灣|taiwan/i.test(v.name))u.lang=v.lang}
+  u.pitch=v&&MALE.test(v.name)?0.9:0.55;  /* 找不到男聲時把音調壓低，聽起來像男生 */
+  u.rate=0.95;
+  u.onend=u.onerror=()=>btn.classList.remove('on');
+  btn.classList.add('on');speechSynthesis.speak(u);
+}
+function setFace(who,mood){const f=document.querySelector('#say .face');if(f)f.innerHTML=portrait(who,mood)}
+function setSay(who,text,mood){
+  stopTTS();
+  if(!who){$('say').innerHTML=`<div class="txt"><button type="button" class="who tts" style="background:#5a6478" onclick="readOut(this)" aria-label="旁白，按一下用男聲念出來">🔊 旁白</button><p>${text}</p></div>`;return}
+  const p=PEOPLE[who];$('say').innerHTML=`<div class="face">${portrait(who,mood||'calm')}</div><div class="txt"><span class="who" style="background:${p.tag}">${p.name}</span><p>「${text}」</p></div>`;
+}
+/* 孔明在場景上慢慢左右散步；對策直接點選（也可按鍵盤 1、2、3） */
+let active=false;
+document.addEventListener('keydown',e=>{
+  if(!$('s-play').classList.contains('on')||!active)return;
+  const k={'1':0,'2':1,'3':2}[e.key];if(k!==undefined){e.preventDefault();choose(k)}
+});
+function mapHTML(){return `<div class="map">${ORDER.map(id=>`<span class="${S.done.includes(id)?'done':S.act===id?'now':''}">${ACTS[id].no} ${ACTS[id].title}</span>`).join('')}</div>`}
+
+function startAct(id){
+  S.act=id;S.scene=-1;S.gain={trust:0,morale:0};
+  S.snap=JSON.parse(JSON.stringify({trust:S.trust,morale:S.morale,flags:S.flags,log:S.log,carry:S.carry,done:S.done}));
+  const act=ACTS[id];drawBars();
+  $('actBar').innerHTML=`<span>${act.no}</span><b>${act.title}</b>`;$('stepDots').innerHTML='';
+  active=false;setStage(act.bg,'day','walker');setSay(null,act.intro.text);
+  const extra=[];if(S.carry)extra.push(S.carry);S.carry=null;
+  (act.extra||[]).forEach(x=>{if(S.flags[x.flag])extra.push(x)});
+  let html='';
+  if(extra.length){const all={};extra.forEach(x=>Object.keys(x.d).forEach(k=>all[k]=(all[k]||0)+x.d[k]));apply(all);
+    html=`<div class="result"><p>${extra.map(x=>x.text).join('<br>')}</p><div class="chips">${chips(all)}</div></div>`}
+  $('choiceArea').innerHTML=html+`<div class="row"><button class="btn" id="bGo">開始這一幕</button></div>`;
+  $('bGo').onclick=()=>{S.scene=0;scene()};
+  save();show('s-play');
+}
+function scene(){
+  const act=ACTS[S.act],sc=act.scenes[S.scene];
+  $('stepDots').innerHTML=act.scenes.length>1?act.scenes.map((_,i)=>`<i class="${i<S.scene?'done':i===S.scene?'now':''}"></i>`).join(''):'';
+  setStage(sc.bg||act.bg,sc.tint,'face',sc.who,sc.mood);setSay(sc.who,sc.line,sc.mood);
+  $('choiceArea').innerHTML=`<div class="q">抉擇 ${S.scene+1}：${sc.q}</div><div class="opts">${sc.opts.map((o,i)=>`<button class="opt" data-i="${i}" style="--c:${GRID.spots[i].c}"><span class="n">${i+1}</span><span>${o.t}</span></button>`).join('')}</div><div id="res"></div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  active=true;busy=false;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i){
+  if(busy||!active)return;busy=true;active=false;
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.i===i)b.classList.add('pick')});
+  busy=false;decide(i);
+}
+function decide(i){
+  const act=ACTS[S.act],sc=act.scenes[S.scene],o=sc.opts[i];
+  if(o.flag)S.flags[o.flag]=1;
+  S.log.push({act:S.act,pick:o.t,d:Object.assign({},o.d)});
+  setFace(sc.who,o.face||sc.mood);
+  apply(o.d);
+  const last=S.scene===act.scenes.length-1||o.end;
+  $('res').innerHTML=`<div class="result"><p>${o.react}</p><div class="chips">${chips(o.d)}</div><div class="row"><button class="btn blue" id="bNext">${o.later?'幾天後……':last?'看結局':'下一場'}</button></div></div>`;
+  $('res').scrollIntoView({behavior:'smooth',block:'center'});
+  $('bNext').onclick=()=>{if(o.later)later(o.later);else if(o.end)ending(o.end);else next()};
+}
+function later(L){
+  const act=ACTS[S.act],sc=act.scenes[S.scene];
+  setStage(sc.bg||act.bg,sc.tint,'walker');setSay(null,L.text);
+  const lg=S.log[S.log.length-1];Object.keys(L.d).forEach(k=>lg.d[k]=(lg.d[k]||0)+L.d[k]);
+  apply(L.d);
+  $('choiceArea').innerHTML=`<div class="result"><p>${L.sum}</p><div class="chips">${chips(L.d)}</div><div class="row"><button class="btn blue" id="bNext">${S.scene===act.scenes.length-1?'看結局':'下一場'}</button></div></div>`;
+  $('bNext').onclick=next;window.scrollTo({top:0,behavior:'smooth'});
+}
+function next(){const act=ACTS[S.act];S.scene++;if(S.scene<act.scenes.length)scene();else ending()}
+const sgn0=n=>n===0?'0':sgn(n);
+function rank(t){return t>=26?'臥龍神算':t>=16?'江東之友':'險中求勝'}
+function ending(forced){
+  const act=ACTS[S.act],g=gainTotal();
+  const e=forced?act.endings.find(x=>x.id===forced):act.endings.find(x=>g>=x.min);
+  S.ending=e.id;if(!e.over&&!S.done.includes(S.act)&&ORDER.includes(S.act))S.done.push(S.act);save();
+  const tint=e.over?'night':e.id==='mid'?'dusk':'day';
+  $('endArt').innerHTML=`<div class="stage t-${tint}" style="border-radius:0;box-shadow:none">${stageHTML(act.bg,tint,e.who,e.mood,'face')}</div>`;
+  const acts=[...new Set(S.log.map(l=>l.act))];
+  const fl=Object.keys(S.flags).filter(k=>act.flagText[k]).map(k=>`<li>${act.flagText[k]}</li>`).join('');
+  const thisLog=S.log.filter(l=>l.act===S.act);
+  const ruleTxt=forced?'':`<p class="note">這一幕得分 ${act.endings.filter(x=>!x.over||x.min>-99).map(x=>x.min>-99?`${x.min} 分以上：${x.badge}`:'').filter(Boolean).join('｜')}｜更低：${act.endings[act.endings.length-1].badge}</p>`;
+  const tot=S.trust+S.morale;
+  let head=`<span class="badge" style="background:${e.color}">${act.no}結局：${e.badge}</span>`;
+  if(e.over)head=`<div class="over">遊戲結束</div><br>`+head;
+  if(e.final)head=`<div class="fin">全劇終・你的稱號：${rank(tot)}</div><br>`+head;
+  let btns='';
+  if(e.over)btns=`<button class="btn" id="bRetry">從這一幕重來</button><button class="btn alt" id="bAgain">從頭開始</button>`;
+  else if(e.final)btns=`<button class="btn" id="bAgain">再玩一次</button>`;
+  else btns=`<button class="btn" id="bGoNext">前往${ACTS[e.go].no}「${ACTS[e.go].title}」</button><button class="btn alt" id="bRetry">重玩這一幕</button>`;
+  $('endBody').innerHTML=`${head}
+   <h2 style="color:${e.color}">${e.title}</h2><div class="quote">${e.quote}</div><p>${e.text}</p>
+   <div class="scores"><div><small>孫權信任</small><b style="color:var(--trust)">${sgn0(S.trust)}</b></div><div><small>東吳士氣</small><b style="color:var(--morale)">${sgn0(S.morale)}</b></div><div><small>這一幕得分</small><b>${sgn0(gainTotal())}</b></div></div>
+   ${ruleTxt}
+   ${fl?`<div class="flags"><h3>你留下的影響</h3><ul>${fl}</ul></div>`:''}
+   <div class="review"><h3>這一幕的選擇</h3><ol>${thisLog.map(l=>`<li>${l.pick} <em>${Object.keys(l.d).map(k=>NAME[k]+' '+sgn(l.d[k])).join('、')}</em></li>`).join('')}</ol></div>
+   ${act.tip?`<div class="tip"><b>歷史小知識：</b>${act.tip}</div>`:''}
+   ${mapHTML()}
+   <div class="row">${btns}</div>`;
+  if($('bGoNext')){$('bGoNext').onclick=()=>{S.carry=e.carry||null;startAct(e.go)}}
+  if($('bRetry'))$('bRetry').onclick=retry;
+  if($('bAgain'))$('bAgain').onclick=restart;
+  show('s-end');
+}
+function retry(){const s=S.snap;Object.assign(S,JSON.parse(JSON.stringify(s)));['vTrust','vMorale','vTotal'].forEach(i=>$(i).textContent='x');startAct(S.act)}
+function restart(){Object.assign(S,{act:'a1',scene:0,trust:0,morale:0,gain:{trust:0,morale:0},flags:{},log:[],ending:null,carry:null,snap:null,done:[]});['vTrust','vMorale','vTotal'].forEach(i=>$(i).textContent='x');startAct('a1')}
+
+$('heroArt').innerHTML=layers('hero','dusk').map(([d,svg])=>`<div class="layer" style="--d:${d}">${svg}</div>`).join('');
+parallaxInit();
+$('titleMap').innerHTML=ORDER.map(id=>`<span>${ACTS[id].no} ${ACTS[id].title}</span>`).join('');
+$('castList').innerHTML=Object.keys(PEOPLE).map((k,i)=>{const p=PEOPLE[k],f=IMGS.f[k];
+  const fig=f?`<div class="fig full"><img src="${f}" alt="${p.name}"></div>`:`<div class="fig photo">${portrait(k,p.me?'happy':'calm')}</div>`;
+  return `<div class="role cast-card${p.me?' me':''}" style="--c:${p.tag};--i:${i}" onclick="greet(this)">${fig}<div class="cap"><b>${p.name}${p.me?'<span class="me-tag">你</span>':''}</b><small>${p.role}</small></div></div>`}).join('');
+function greet(el){el.classList.remove('greet');void el.offsetWidth;el.classList.add('greet')}
+$('bStart').onclick=()=>show('s-cast');
+$('bPrompts').onclick=()=>{renderPrompts();show('s-prompts')};$('bPBack').onclick=()=>show('s-title');
+$('bEnter').onclick=restart;
+drawBars();
+window.__game={ACTS,ORDER,S,portrait,layers,figure,GRID};
+}
+</script>
+</body>
+</html>
